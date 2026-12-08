@@ -90,10 +90,10 @@ The dashboard and the `AnalysisRun` status show the decision and the quality che
 
 GitHub Actions builds all four images on every push to `main` using [`.github/workflows/build-scenario-images.yml`](.github/workflows/build-scenario-images.yml). The workflow sets the feature flags, builds with Maven, and pushes to GitHub Container Registry:
 
-- `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v1.stable`
-- `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v2.nullpointer`
-- `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v3.memoryleak`
-- `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v4.latency`
+- `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable`
+- `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v2.nullpointer`
+- `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v3.memoryleak`
+- `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v4.latency`
 
 To build one locally, set the flags, build the JAR, and build the image:
 
@@ -101,7 +101,7 @@ To build one locally, set the flags, build the JAR, and build the image:
 sed -i 's/enable.memory.leak=.*/enable.memory.leak=true/' src/main/resources/application.properties
 ./mvnw clean package -DskipTests
 docker build -f src/main/docker/Dockerfile.jvm \
-  -t ghcr.io/kdubois/argo-rollouts-quarkus-demo:test .
+  -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:test .
 ```
 
 Reset `application.properties` afterwards; the workflow overwrites it per matrix entry anyway, but a local build should not leave a bug enabled.
