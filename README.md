@@ -1,6 +1,6 @@
 # Argo Rollouts AI Plugin - Demo Application
 
-[![Build and Push](https://github.com/kdubois/argo-rollouts-aiops-dashboard/actions/workflows/build.yml/badge.svg)](https://github.com/kdubois/argo-rollouts-aiops-dashboard/actions/workflows/build.yml)
+[![Build and Push](https://github.com/cloud-native-dark-factory/dark-factory-dashboard/actions/workflows/build.yml/badge.svg)](https://github.com/cloud-native-dark-factory/dark-factory-dashboard/actions/workflows/build.yml)
 
 A demonstration application showcasing AI-powered progressive delivery with Argo Rollouts. This Quarkus-based application integrates with the Argo Rollouts AI Plugin to enable autonomous canary deployment analysis and automated remediation.
 
@@ -8,8 +8,8 @@ A demonstration application showcasing AI-powered progressive delivery with Argo
 
 - **[Deployment Guide](DEPLOYMENT.md)** - Complete installation and setup instructions
 - **[Demo Script](DEMO_SCRIPT.md)** - Conference presentation guide with step-by-step demo flows
-- **[AI Plugin](https://github.com/kdubois/rollouts-plugin-metric-ai)** - Metric provider plugin documentation
-- **[Kubernetes Agent](https://github.com/kdubois/kubernetes-aiops-agent)** - Autonomous AI agent documentation
+- **[AI Plugin](https://github.com/argoproj-labs/rollouts-plugin-metric-ai)** - Metric provider plugin documentation
+- **[Kubernetes Agent](https://github.com/cloud-native-dark-factory/kubernetes-aiops-agent)** - Autonomous AI agent documentation
 
 ## Architecture
 
@@ -94,10 +94,10 @@ When issues are detected, the Kubernetes Agent delegates to the remediation agen
 
 The application provides four pre-built container images with different behaviors for demonstration purposes:
 
-- **v1.stable** (`ghcr.io/kdubois/argo-rollouts-quarkus-demo:v1.stable`): Healthy application with 99% success rate
-- **v2.nullpointer** (`ghcr.io/kdubois/argo-rollouts-quarkus-demo:v2.nullpointer`): NullPointerException bug on 20% of user lookups
-- **v3.memoryleak** (`ghcr.io/kdubois/argo-rollouts-quarkus-demo:v3.memoryleak`): Memory leak causing gradual performance degradation
-- **v4.latency** (`ghcr.io/kdubois/argo-rollouts-quarkus-demo:v4.latency`): Progressive latency drift with no errors in logs - a metrics-only regression
+- **v1.stable** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable`): Healthy application with 99% success rate
+- **v2.nullpointer** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v2.nullpointer`): NullPointerException bug on 20% of user lookups
+- **v3.memoryleak** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v3.memoryleak`): Memory leak causing gradual performance degradation
+- **v4.latency** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v4.latency`): Progressive latency drift with no errors in logs - a metrics-only regression
 
 **Note**: Bug scenarios are baked into the images at build time via GitHub Actions. Switch scenarios by changing the image tag in your rollout. See [SCENARIOS.md](SCENARIOS.md) for detailed information.
 
@@ -116,7 +116,7 @@ The project uses GitHub Actions for automated builds and deployments:
 
 - **Automated Scenario Builds**: Every push to `main` triggers builds of all four scenario images (see `.github/workflows/build-scenario-images.yml`)
 - **Pull Request Validation**: PRs are built and tested automatically
-- **Container Images**: Available at `ghcr.io/kdubois/argo-rollouts-quarkus-demo`
+- **Container Images**: Available at `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo`
 - **Dependency Management**: Dependabot automatically creates PRs for dependency updates
 
 Container images are tagged with:
@@ -124,10 +124,10 @@ Container images are tagged with:
 - `stable-latest`, `null-pointer-bug-latest`, `memory-leak-latest`, `latency-drift-latest` - Latest builds of each scenario
 
 Merging to `main` also tags the stable build with an immutable `stable-<commit sha>` tag and opens a PR in
-[progressive-delivery](https://github.com/kdubois/progressive-delivery) pointing the demo rollout at that build. Merge the
+[dark-factory-gitops](https://github.com/cloud-native-dark-factory/dark-factory-gitops) pointing the demo rollout at that build. Merge the
 PR and Argo CD rolls it out through the canary analysis. Scenario switching (`v2.nullpointer`, `v3.memoryleak`, …) stays a
 one-line manifest edit. The manifest PR needs the `PROGRESSIVE_DELIVERY_TOKEN` repo secret: a token with contents
-read/write and pull-request write access to `kdubois/progressive-delivery`.
+read/write and pull-request write access to `cloud-native-dark-factory/dark-factory-gitops`.
 
 ## Quick Start
 
@@ -174,14 +174,14 @@ java -jar target/quarkus-app/quarkus-run.jar
 Build a JVM-based Docker image:
 
 ```bash
-docker build -f src/main/docker/Dockerfile.jvm -t ghcr.io/kdubois/argo-rollouts-quarkus-demo:latest .
+docker build -f src/main/docker/Dockerfile.jvm -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:latest .
 ```
 
 Build a native executable Docker image (requires GraalVM):
 
 ```bash
 ./mvnw package -Dnative -Dquarkus.native.container-build=true
-docker build -f src/main/docker/Dockerfile.native -t ghcr.io/kdubois/argo-rollouts-quarkus-demo:native .
+docker build -f src/main/docker/Dockerfile.native -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:native .
 ```
 
 **Note**: For scenario-specific images, see the GitHub Actions workflow at `.github/workflows/build-scenario-images.yml` which automatically builds all four scenarios.
@@ -243,10 +243,10 @@ Argo CD syncs the new image and Argo Rollouts starts a canary. The available tag
 
 | Image | Behaviour |
 |---|---|
-| `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v1.stable` | Healthy baseline, 99% success |
-| `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v2.nullpointer` | NullPointerException on 20% of user lookups |
-| `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v3.memoryleak` | Allocates 1MB per request, latency climbs to 300ms |
-| `ghcr.io/kdubois/argo-rollouts-quarkus-demo:v4.latency` | Latency drifts after 20s, no errors in logs |
+| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable` | Healthy baseline, 99% success |
+| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v2.nullpointer` | NullPointerException on 20% of user lookups |
+| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v3.memoryleak` | Allocates 1MB per request, latency climbs to 300ms |
+| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v4.latency` | Latency drifts after 20s, no errors in logs |
 
 See [SCENARIOS.md](SCENARIOS.md) for detailed information about each scenario.
 
@@ -404,8 +404,8 @@ When contributing:
 ## Related Projects
 
 - **[Argo Rollouts](https://github.com/argoproj/argo-rollouts)**: Progressive delivery for Kubernetes
-- **[rollouts-plugin-metric-ai](https://github.com/kdubois/rollouts-plugin-metric-ai)**: AI-powered metric provider plugin
-- **[kubernetes-agent](https://github.com/kdubois/kubernetes-aiops-agent)**: Autonomous Kubernetes debugging agent
+- **[rollouts-plugin-metric-ai](https://github.com/argoproj-labs/rollouts-plugin-metric-ai)**: AI-powered metric provider plugin
+- **[kubernetes-agent](https://github.com/cloud-native-dark-factory/kubernetes-aiops-agent)**: Autonomous Kubernetes debugging agent
 - **[Quarkus](https://quarkus.io)**: Supersonic Subatomic Java Framework
 
 ## License

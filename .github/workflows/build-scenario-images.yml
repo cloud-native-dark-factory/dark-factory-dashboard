@@ -126,37 +126,37 @@ jobs:
           echo "- Memory Leak: \`${{ matrix.scenario.memory_leak }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- Latency Drift: \`${{ matrix.scenario.latency_drift }}\`" >> $GITHUB_STEP_SUMMARY
 
-  # Opens a PR in the progressive-delivery repo pointing the demo rollout at
+  # Opens a PR in the dark-factory-gitops repo pointing the demo rollout at
   # the immutable stable image built above. Merge it and Argo CD rolls the new
   # build out through the canary analysis — the full GitOps loop.
   # Requires the PROGRESSIVE_DELIVERY_TOKEN secret: a PAT with repo access to
-  # kdubois/progressive-delivery (contents read/write, pull requests write).
+  # cloud-native-dark-factory/dark-factory-gitops (contents read/write, pull requests write).
   update-manifest:
     runs-on: ubuntu-latest
     needs: build-scenarios
     if: github.ref == 'refs/heads/main'
     steps:
-      - name: Checkout progressive-delivery
+      - name: Checkout dark-factory-gitops
         uses: actions/checkout@v7
         with:
-          repository: kdubois/progressive-delivery
+          repository: cloud-native-dark-factory/dark-factory-gitops
           token: ${{ secrets.PROGRESSIVE_DELIVERY_TOKEN }}
 
       - name: Update the demo rollout image
         run: |
-          IMAGE="ghcr.io/kdubois/argo-rollouts-quarkus-demo:${{ env.STABLE_VERSION_TAG }}"
+          IMAGE="ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:${{ env.STABLE_VERSION_TAG }}"
           FILE=workloads/quarkus-rollouts-demo/base/rollout.yaml
           # The manifest keeps the five scenario toggles as commented lines and
           # exactly one active deployed line below them. An active scenario (a
           # demo in progress) returns to the menu instead of being overwritten,
           # and the deployed line — the previous stable-<sha> build — is swapped
           # for this one, or added below the menu after a manual reset.
-          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/kdubois/argo-rollouts-quarkus-demo:(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
-          sed -i -E "\|^[[:space:]]*#image: ghcr.io/kdubois/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$|d" "$FILE"
-          sed -i -E "s,^([[:space:]]*)image: ghcr.io/kdubois/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
+          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
+          sed -i -E "\|^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$|d" "$FILE"
+          sed -i -E "s,^([[:space:]]*)image: ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
           if ! grep -q "^[[:space:]]*image: ${IMAGE}" "$FILE"; then
             awk -v line="        image: ${IMAGE}" \
-              '{print} /#image: ghcr.io\/kdubois\/argo-rollouts-quarkus-demo:v4.latency/{print line}' \
+              '{print} /#image: ghcr.io\/${{ github.repository_owner }}\/argo-rollouts-quarkus-demo:v4.latency/{print line}' \
               "$FILE" > "$FILE.tmp" && mv "$FILE.tmp" "$FILE"
           fi
           grep "^[[:space:]]*image: ${IMAGE}" "$FILE"
@@ -173,7 +173,7 @@ jobs:
           git commit -m "Deploy demo build ${{ github.sha }}"
           git push origin "$BRANCH"
           gh pr create --title "Deploy demo build ${{ github.sha }}" \
-            --body "Automated manifest update from kdubois/argo-rollouts-quarkus-demo@${{ github.sha }}.
+            --body "Automated manifest update from ${{ github.repository }}@${{ github.sha }}.
 
           Merging this PR deploys the stable image \`stable-${{ github.sha }}\` through the canary rollout with AI analysis." \
             --head "$BRANCH"

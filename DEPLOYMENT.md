@@ -9,8 +9,8 @@ This guide covers the local options and points at the full install path.
 Follow the [progressive-delivery README](../progressive-delivery/README.md). It bootstraps OpenShift GitOps, Argo Rollouts with the AI plugin, the agent, and this application. The short version:
 
 ```bash
-git clone https://github.com/kdubois/progressive-delivery
-cd progressive-delivery
+git clone https://github.com/cloud-native-dark-factory/dark-factory-gitops
+cd dark-factory-gitops
 ./bootstrap/bootstrap.java
 ```
 
@@ -62,7 +62,7 @@ Build a container image:
 
 ```bash
 docker build -f src/main/docker/Dockerfile.jvm \
-  -t ghcr.io/kdubois/argo-rollouts-quarkus-demo:local .
+  -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:local .
 ```
 
 The scenario images are built by GitHub Actions, not by hand. See [SCENARIOS.md](SCENARIOS.md) for the workflow and the tags.

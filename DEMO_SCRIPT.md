@@ -159,7 +159,7 @@ Set the rollout back to stable and push:
 
 ```bash
 # In progressive-delivery
-# image: ghcr.io/kdubois/argo-rollouts-quarkus-demo:v1.stable
+# image: ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable
 git add . && git commit -m "demo: back to stable" && git push
 oc argo rollouts get rollout quarkus-demo -n quarkus-demo --watch
 ```
@@ -167,8 +167,8 @@ oc argo rollouts get rollout quarkus-demo -n quarkus-demo --watch
 Close any pull requests and issues the remediation agent opened. They are real artifacts against the demo repository and will fail the next run if left open.
 
 ```bash
-gh pr list --repo kdubois/argo-rollouts-aiops-dashboard
-gh issue list --repo kdubois/argo-rollouts-aiops-dashboard
+gh pr list --repo cloud-native-dark-factory/dark-factory-dashboard
+gh issue list --repo cloud-native-dark-factory/dark-factory-dashboard
 ```
 
 ## If something goes wrong
