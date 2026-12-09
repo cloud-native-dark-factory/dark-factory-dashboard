@@ -94,10 +94,10 @@ When issues are detected, the Kubernetes Agent delegates to the remediation agen
 
 The application provides four pre-built container images with different behaviors for demonstration purposes:
 
-- **v1.stable** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable`): Healthy application with 99% success rate
-- **v2.nullpointer** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v2.nullpointer`): NullPointerException bug on 20% of user lookups
-- **v3.memoryleak** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v3.memoryleak`): Memory leak causing gradual performance degradation
-- **v4.latency** (`ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v4.latency`): Progressive latency drift with no errors in logs - a metrics-only regression
+- **v1.stable** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v1.stable`): Healthy application with 99% success rate
+- **v2.nullpointer** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v2.nullpointer`): NullPointerException bug on 20% of user lookups
+- **v3.memoryleak** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v3.memoryleak`): Memory leak causing gradual performance degradation
+- **v4.latency** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v4.latency`): Progressive latency drift with no errors in logs - a metrics-only regression
 
 **Note**: Bug scenarios are baked into the images at build time via GitHub Actions. Switch scenarios by changing the image tag in your rollout. See [SCENARIOS.md](SCENARIOS.md) for detailed information.
 
@@ -116,7 +116,7 @@ The project uses GitHub Actions for automated builds and deployments:
 
 - **Automated Scenario Builds**: Every push to `main` triggers builds of all four scenario images (see `.github/workflows/build-scenario-images.yml`)
 - **Pull Request Validation**: PRs are built and tested automatically
-- **Container Images**: Available at `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo`
+- **Container Images**: Available at `ghcr.io/cloud-native-dark-factory/dark-factory-dashboard`
 - **Dependency Management**: Dependabot automatically creates PRs for dependency updates
 
 Container images are tagged with:
@@ -174,14 +174,14 @@ java -jar target/quarkus-app/quarkus-run.jar
 Build a JVM-based Docker image:
 
 ```bash
-docker build -f src/main/docker/Dockerfile.jvm -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:latest .
+docker build -f src/main/docker/Dockerfile.jvm -t ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:latest .
 ```
 
 Build a native executable Docker image (requires GraalVM):
 
 ```bash
 ./mvnw package -Dnative -Dquarkus.native.container-build=true
-docker build -f src/main/docker/Dockerfile.native -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:native .
+docker build -f src/main/docker/Dockerfile.native -t ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:native .
 ```
 
 **Note**: For scenario-specific images, see the GitHub Actions workflow at `.github/workflows/build-scenario-images.yml` which automatically builds all four scenarios.
@@ -243,10 +243,10 @@ Argo CD syncs the new image and Argo Rollouts starts a canary. The available tag
 
 | Image | Behaviour |
 |---|---|
-| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable` | Healthy baseline, 99% success |
-| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v2.nullpointer` | NullPointerException on 20% of user lookups |
-| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v3.memoryleak` | Allocates 1MB per request, latency climbs to 300ms |
-| `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v4.latency` | Latency drifts after 20s, no errors in logs |
+| `ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v1.stable` | Healthy baseline, 99% success |
+| `ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v2.nullpointer` | NullPointerException on 20% of user lookups |
+| `ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v3.memoryleak` | Allocates 1MB per request, latency climbs to 300ms |
+| `ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v4.latency` | Latency drifts after 20s, no errors in logs |
 
 See [SCENARIOS.md](SCENARIOS.md) for detailed information about each scenario.
 

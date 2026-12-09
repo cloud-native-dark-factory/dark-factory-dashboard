@@ -159,7 +159,7 @@ Set the rollout back to stable and push:
 
 ```bash
 # In progressive-delivery
-# image: ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:v1.stable
+# image: ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v1.stable
 git add . && git commit -m "demo: back to stable" && git push
 oc argo rollouts get rollout quarkus-demo -n quarkus-demo --watch
 ```

@@ -68,7 +68,7 @@ jobs:
             -Dquarkus.container-image.push=true \
             -Dquarkus.container-image.registry=${{ env.REGISTRY }} \
             -Dquarkus.container-image.group=${{ github.repository_owner }} \
-            -Dquarkus.container-image.name=argo-rollouts-quarkus-demo \
+            -Dquarkus.container-image.name=dark-factory-dashboard \
             -Dquarkus.container-image.tag=${{ steps.meta.outputs.version }} \
             -DskipTests
 
