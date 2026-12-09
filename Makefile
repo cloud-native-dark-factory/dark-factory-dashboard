@@ -1,7 +1,7 @@
 .PHONY: help build docker-build docker-push dev test clean
 
 # Variables
-IMAGE_NAME := ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo
+IMAGE_NAME := ghcr.io/cloud-native-dark-factory/dark-factory-dashboard
 IMAGE_TAG ?= latest
 FULL_IMAGE := $(IMAGE_NAME):$(IMAGE_TAG)
 
