@@ -152,7 +152,7 @@ jobs:
           # and the deployed line — the previous stable-<sha> build — is swapped
           # for this one, or added below the menu after a manual reset.
           sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
-          sed -i -E "\|^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$|d" "$FILE"
+          sed -i -E "\,^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$,d" "$FILE"
           sed -i -E "s,^([[:space:]]*)image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
           if ! grep -q "^[[:space:]]*image: ${IMAGE}" "$FILE"; then
             awk -v line="        image: ${IMAGE}" \
