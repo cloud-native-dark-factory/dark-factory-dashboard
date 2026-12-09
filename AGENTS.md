@@ -17,7 +17,7 @@ The flags are compiled into each image. They are not runtime configuration.
 
 ## Stack
 
-Java 25, Quarkus 3.x with REST endpoints, a Qute dashboard, and a built-in load generator.
+Java 25, Quarkus 4.x with REST endpoints, a Qute dashboard, and a built-in load generator.
 
 ## Development
 
