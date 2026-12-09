@@ -90,7 +90,7 @@ jobs:
       - name: Build and Push Docker Image
         run: |
           echo "Building Docker image for scenario: ${{ matrix.scenario.name }}"
-          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo"
+          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/dark-factory-dashboard"
           TAGS="-t ${IMAGE_NAME}:${{ matrix.scenario.tag }} -t ${IMAGE_NAME}:${{ matrix.scenario.name }}-latest"
           # the stable build also carries the unique version tag the
           # manifest PR points at, so deploys are immutable and traceable
@@ -111,7 +111,7 @@ jobs:
       
       - name: Image Summary
         run: |
-          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo"
+          IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/dark-factory-dashboard"
           echo "### Scenario: ${{ matrix.scenario.name }} :rocket:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Images pushed:**" >> $GITHUB_STEP_SUMMARY
@@ -144,19 +144,19 @@ jobs:
 
       - name: Update the demo rollout image
         run: |
-          IMAGE="ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:${{ env.STABLE_VERSION_TAG }}"
+          IMAGE="ghcr.io/${{ github.repository_owner }}/dark-factory-dashboard:${{ env.STABLE_VERSION_TAG }}"
           FILE=workloads/quarkus-rollouts-demo/base/rollout.yaml
           # The manifest keeps the five scenario toggles as commented lines and
           # exactly one active deployed line below them. An active scenario (a
           # demo in progress) returns to the menu instead of being overwritten,
           # and the deployed line — the previous stable-<sha> build — is swapped
           # for this one, or added below the menu after a manual reset.
-          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
-          sed -i -E "\|^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$|d" "$FILE"
-          sed -i -E "s,^([[:space:]]*)image: ghcr.io/${{ github.repository_owner }}/argo-rollouts-quarkus-demo:stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
+          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
+          sed -i -E "\|^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$|d" "$FILE"
+          sed -i -E "s,^([[:space:]]*)image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
           if ! grep -q "^[[:space:]]*image: ${IMAGE}" "$FILE"; then
             awk -v line="        image: ${IMAGE}" \
-              '{print} /#image: ghcr.io\/${{ github.repository_owner }}\/argo-rollouts-quarkus-demo:v4.latency/{print line}' \
+              '{print} /#image: .*:v4\.latency$/{print line}' \
               "$FILE" > "$FILE.tmp" && mv "$FILE.tmp" "$FILE"
           fi
           grep "^[[:space:]]*image: ${IMAGE}" "$FILE"

@@ -62,7 +62,7 @@ Build a container image:
 
 ```bash
 docker build -f src/main/docker/Dockerfile.jvm \
-  -t ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo:local .
+  -t ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:local .
 ```
 
 The scenario images are built by GitHub Actions, not by hand. See [SCENARIOS.md](SCENARIOS.md) for the workflow and the tags.
