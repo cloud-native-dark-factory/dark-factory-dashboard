@@ -1,6 +1,8 @@
-# Agent Instructions — argo-rollouts-aiops-dashboard
+# Agent Instructions: dark-factory-dashboard
 
-Quarkus demo dashboard and canary target for the AI-powered progressive delivery system. It serves the rollout UI, exposes health and Prometheus endpoints, and ships four scenario images used to test the agent end to end. This is an experimental project — prioritize simplicity over backwards compatibility.
+Repository: `cloud-native-dark-factory/dark-factory-dashboard` (local workspace directory `argo-rollouts-quarkus-demo/`, currently publishing `ghcr.io/cloud-native-dark-factory/argo-rollouts-quarkus-demo` pending Phase 0 image-name alignment).
+
+Quarkus canary target, storefront, and factory control room UI for the AI-powered dark factory. It serves the web UI with Qute, exposes health and Prometheus business/HTTP metrics, and ships scenario images used to verify the agents end to end. Keep the UI server-rendered (Qute + lightweight browser JS, built with Jib and no Node/React bundler) so sandbox repairs and CI image builds finish quickly on stage. This is an experimental project: prioritize simplicity over backwards compatibility.
 
 ## Overview
 
