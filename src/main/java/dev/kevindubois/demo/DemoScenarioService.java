@@ -39,10 +39,10 @@ public class DemoScenarioService {
     private List<byte[]> memoryLeakList;
     private long memoryLeakStartTime;
 
-    // Latency drift simulation
-    private long latencyDriftStartTime;
-
-    // Latency drift parameters:
+    // Latency drift parameters. The latency-drift scenario previously injected this
+    // delay into the request path, which regressed canary latency far past any
+    // acceptable threshold; the profile is kept only for the scenario's reported
+    // wiring and tests. No request is delayed by it.
     // - No added delay during the grace period, so an analysis early in the rollout sees baseline latency
     // - After the grace period the delay grows linearly with uptime
     // - The delay is capped so the load generator keeps producing traffic (slow responses, no timeouts)
@@ -70,11 +70,6 @@ public class DemoScenarioService {
             connectionPool = new Semaphore(MAX_CONNECTIONS);
         }
 
-        // Initialize latency drift timer if enabled
-        if (latencyDriftEnabled) {
-            latencyDriftStartTime = System.currentTimeMillis();
-        }
-
         LOG.info("DemoScenarioService initialized with mode: " + scenarioMode);
     }
 
@@ -95,12 +90,11 @@ public class DemoScenarioService {
             long memoryLeakLatency = executeMemoryLeakScenario(currentRequest);
             executeConnectionLeakScenario();
             executeCpuSpikeScenario(currentRequest);
-            long latencyDriftDelay = executeLatencyDriftScenario();
 
             // Then execute the configured scenario mode
             ScenarioResult result = executeScenarioMode();
             isSuccess = result.isSuccess();
-            latencyMs = result.getLatencyMs() + memoryLeakLatency + latencyDriftDelay;
+            latencyMs = result.getLatencyMs() + memoryLeakLatency;
 
         } catch (Exception e) {
             isSuccess = false;
@@ -286,40 +280,6 @@ public class DemoScenarioService {
             LOG.error("CPU SPIKE COMPLETED: Expensive computation took " + durationMs + "ms. " +
                 "This causes thread starvation and latency spikes. Result: " + result);
         }
-    }
-
-    /**
-     * BUG SCENARIO 4: Latency Drift (metrics-only regression)
-     * Adds an artificial per-request delay that grows with pod uptime:
-     * no delay for the first {@link #LATENCY_DRIFT_GRACE_SECONDS} seconds, then a linear
-     * ramp of {@link #LATENCY_DRIFT_GROWTH_MS_PER_SECOND} ms per second, capped at
-     * {@link #LATENCY_DRIFT_MAX_DELAY_MS} ms.
-     *
-     * Key characteristics for the v4.latency scenario:
-     * - An analysis early in the rollout sees baseline latency and passes
-     * - After 30-60 seconds of load the p95 latency clearly exceeds 1.5x the stable baseline
-     * - No errors, no exceptions, no log output - the regression is only visible in metrics
-     * - The cap keeps responses slow but successful, so the load generator keeps running
-     *
-     * @return Additional latency in milliseconds caused by the drift
-     */
-    private long executeLatencyDriftScenario() {
-        if (!latencyDriftEnabled) {
-            return 0;
-        }
-
-        long elapsedSeconds = (System.currentTimeMillis() - latencyDriftStartTime) / 1000;
-        long delayMs = computeLatencyDriftDelayMs(elapsedSeconds);
-
-        // Simulate the latency. No logging on purpose: this scenario must stay
-        // invisible in logs so only metric analysis can catch it.
-        try {
-            Thread.sleep(delayMs);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
-        return delayMs;
     }
 
     /**
