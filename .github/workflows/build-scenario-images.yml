@@ -29,6 +29,7 @@ jobs:
             null_pointer: "false"
             memory_leak: "false"
             latency_drift: "false"
+            silent_signup: "false"
           - name: null-pointer-bug
             tag: v2.nullpointer
             version: "2.0.0"
@@ -36,6 +37,7 @@ jobs:
             null_pointer: "true"
             memory_leak: "false"
             latency_drift: "false"
+            silent_signup: "false"
           - name: memory-leak
             tag: v3.memoryleak
             version: "3.0.0"
@@ -43,6 +45,7 @@ jobs:
             null_pointer: "false"
             memory_leak: "true"
             latency_drift: "false"
+            silent_signup: "false"
           - name: latency-drift
             tag: v4.latency
             version: "4.0.0"
@@ -50,6 +53,15 @@ jobs:
             null_pointer: "false"
             memory_leak: "false"
             latency_drift: "true"
+            silent_signup: "false"
+          - name: silent-signup
+            tag: v5.silent-signup
+            version: "5.0.0"
+            scenario_mode: silent-signup
+            null_pointer: "false"
+            memory_leak: "false"
+            latency_drift: "false"
+            silent_signup: "true"
     
     steps:
       - name: Checkout code
@@ -70,6 +82,7 @@ jobs:
           sed -i "s/enable.connection.leak=.*/enable.connection.leak=false/" src/main/resources/application.properties
           sed -i "s/enable.cpu.spike=.*/enable.cpu.spike=false/" src/main/resources/application.properties
           sed -i "s/enable.latency.drift=.*/enable.latency.drift=${{ matrix.scenario.latency_drift }}/" src/main/resources/application.properties
+          sed -i "s/enable.silent.signup.bug=.*/enable.silent.signup.bug=${{ matrix.scenario.silent_signup }}/" src/main/resources/application.properties
           sed -i "s/scenario.mode=.*/scenario.mode=${{ matrix.scenario.scenario_mode }}/" src/main/resources/application.properties
           sed -i "s/app.version=.*/app.version=${{ matrix.scenario.version }}/" src/main/resources/application.properties
           sed -i "s/load.generator.enabled=.*/load.generator.enabled=true/" src/main/resources/application.properties
@@ -125,6 +138,7 @@ jobs:
           echo "- NullPointerException Bug: \`${{ matrix.scenario.null_pointer }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- Memory Leak: \`${{ matrix.scenario.memory_leak }}\`" >> $GITHUB_STEP_SUMMARY
           echo "- Latency Drift: \`${{ matrix.scenario.latency_drift }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Silent Signup Bug: \`${{ matrix.scenario.silent_signup }}\`" >> $GITHUB_STEP_SUMMARY
 
   # Opens a PR in the dark-factory-gitops repo pointing the demo rollout at
   # the immutable stable image built above. Merge it and Argo CD rolls the new
@@ -151,12 +165,12 @@ jobs:
           # demo in progress) returns to the menu instead of being overwritten,
           # and the deployed line — the previous stable-<sha> build — is swapped
           # for this one, or added below the menu after a manual reset.
-          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):(main|v[0-9]+\.[a-z]+))$,\1#image: \2," "$FILE"
+          sed -i -E "s,^([[:space:]]*)image: (ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):(main|v[0-9]+\.[a-z-]+))$,\1#image: \2," "$FILE"
           sed -i -E "\,^[[:space:]]*#image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$,d" "$FILE"
           sed -i -E "s,^([[:space:]]*)image: ghcr.io/${{ github.repository_owner }}/(dark-factory-dashboard|argo-rollouts-quarkus-demo):stable-[a-f0-9]+$,\1image: ${IMAGE}," "$FILE"
           if ! grep -q "^[[:space:]]*image: ${IMAGE}" "$FILE"; then
             awk -v line="        image: ${IMAGE}" \
-              '{print} /#image: .*:v4\.latency$/{print line}' \
+              '!done && /imagePullPolicy:/ {print line; done=1} {print}' \
               "$FILE" > "$FILE.tmp" && mv "$FILE.tmp" "$FILE"
           fi
           grep "^[[:space:]]*image: ${IMAGE}" "$FILE"

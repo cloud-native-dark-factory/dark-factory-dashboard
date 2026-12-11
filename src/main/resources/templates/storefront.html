@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Native Summit Pass — Free Developer Trial</title>
+    <link rel="stylesheet" href="/static/storefront.css">
+</head>
+<body>
+    <header class="sf-header">
+        <div class="sf-brand">
+            <span class="sf-logo">Cloud Native Dark Factory</span>
+            <span class="sf-badge">v{version}</span>
+            <span class="sf-badge sf-badge-variant">{variant}</span>
+        </div>
+        <nav class="sf-nav">
+            <a href="/dashboard" class="sf-control-link">Factory Control Room &rarr;</a>
+        </nav>
+    </header>
+
+    <main class="sf-main">
+        <section class="sf-hero">
+            <h1>Launch Your Developer Sandbox in 30 Seconds</h1>
+            <p class="sf-subtitle">
+                Start a free trial workspace with Argo Rollouts, Gateway API traffic routing,
+                and automated Prometheus SLO verification.
+            </p>
+
+            <div class="sf-funnel-card">
+                <div class="sf-steps-bar">
+                    <span class="sf-step active" id="step1Tag">1. Choose Plan</span>
+                    <span class="sf-step" id="step2Tag">2. Confirm Pass</span>
+                </div>
+
+                <form id="signupStep1" class="sf-form">
+                    <label for="emailInput">Work email</label>
+                    <input id="emailInput" type="email" required placeholder="dev@example.com" value="kubecon-attendee@example.com">
+
+                    <label for="planSelect">Trial tier</label>
+                    <select id="planSelect">
+                        <option value="developer-trial">Developer Trial — Free 14 days</option>
+                        <option value="team-sandbox">Team Sandbox — Up to 10 clusters</option>
+                        <option value="enterprise-preview">Enterprise Preview — OpenShift AI ready</option>
+                    </select>
+
+                    <button type="submit" class="sf-btn-primary" id="startBtn">Start Free Trial</button>
+                </form>
+
+                <div id="signupStep2" class="sf-step2" style="display:none">
+                    <p class="sf-session-info" id="sessionInfo"></p>
+                    <button type="button" class="sf-btn-primary" id="completeBtn">Confirm &amp; Activate Pass</button>
+                </div>
+
+                <div id="signupResult" class="sf-result" style="display:none"></div>
+            </div>
+        </section>
+
+        <section class="sf-telemetry">
+            <div class="sf-metric">
+                <span class="sf-metric-label">Signup Attempts</span>
+                <strong id="sfAttempts">{stats.attempts}</strong>
+            </div>
+            <div class="sf-metric">
+                <span class="sf-metric-label">Completed Signups</span>
+                <strong id="sfCompleted">{stats.completed}</strong>
+            </div>
+            <div class="sf-metric">
+                <span class="sf-metric-label">Conversion Rate (SLO &ge; 30%)</span>
+                <strong id="sfRate">{stats.conversionRatePct}%</strong>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentSession = null;
+
+        async function refreshStats() {
+            try {
+                const resp = await fetch('/api/signup/stats');
+                if (!resp.ok) return;
+                const s = await resp.json();
+                document.getElementById('sfAttempts').textContent = s.attempts;
+                document.getElementById('sfCompleted').textContent = s.completed;
+                const rateEl = document.getElementById('sfRate');
+                rateEl.textContent = s.conversionRatePct.toFixed(1) + '%';
+                rateEl.classList.toggle('slo-breach', !s.healthy);
+            } catch (e) {
+                // ignore transient network errors
+            }
+        }
+
+        document.getElementById('signupStep1').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const plan = document.getElementById('planSelect').value;
+            const resp = await fetch('/api/signup/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, plan })
+            });
+            currentSession = await resp.json();
+            document.getElementById('signupStep1').style.display = 'none';
+            document.getElementById('signupStep2').style.display = 'block';
+            document.getElementById('step1Tag').classList.remove('active');
+            document.getElementById('step2Tag').classList.add('active');
+            document.getElementById('sessionInfo').textContent =
+                'Trial session ready for ' + currentSession.email + ' (' + currentSession.plan + ')';
+            refreshStats();
+        });
+
+        function resetSignupForm() {
+            currentSession = null;
+            document.getElementById('signupResult').style.display = 'none';
+            document.getElementById('signupStep2').style.display = 'none';
+            document.getElementById('signupStep1').style.display = 'flex';
+            document.getElementById('step2Tag').classList.remove('active');
+            document.getElementById('step1Tag').classList.add('active');
+        }
+
+        document.getElementById('completeBtn').addEventListener('click', async () => {
+            if (!currentSession) return;
+            const resp = await fetch('/api/signup/complete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    sessionId: currentSession.sessionId,
+                    email: currentSession.email,
+                    plan: currentSession.plan
+                })
+            });
+            const data = await resp.json();
+            document.getElementById('signupStep2').style.display = 'none';
+            const res = document.getElementById('signupResult');
+            res.style.display = 'flex';
+            res.className = 'sf-result sf-result-success';
+            res.replaceChildren();
+            const msg = document.createElement('div');
+            msg.textContent = 'Trial pass activated for ' + data.email + ' (' + data.plan + ').';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'sf-btn-secondary';
+            retryBtn.textContent = 'Start another signup';
+            retryBtn.addEventListener('click', resetSignupForm);
+            res.appendChild(msg);
+            res.appendChild(retryBtn);
+            refreshStats();
+        });
+
+        setInterval(refreshStats, 3000);
+    </script>
+</body>
+</html>

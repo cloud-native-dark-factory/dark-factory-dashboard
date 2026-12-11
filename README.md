@@ -147,8 +147,8 @@ Start the application in development mode with live coding enabled:
 ```
 
 The application will be available at:
-- **Application**: http://localhost:8080
-- **Dashboard**: http://localhost:8080/
+- **Storefront**: http://localhost:8080/
+- **Control Room Dashboard**: http://localhost:8080/dashboard
 - **Health**: http://localhost:8080/q/health
 - **Metrics**: http://localhost:8080/q/metrics
 - **Dev UI**: http://localhost:8080/q/dev
@@ -343,7 +343,7 @@ dashboard shows a pulsing traffic bar and Promote/Abort buttons in the decision
 card. Both call the kubernetes-agent (`POST /api/rollout/promote` and
 `POST /api/rollout/abort`), which drives the Argo Rollouts API.
 
-Access the dashboard at: http://localhost:8080/
+Access the storefront at http://localhost:8080/ and the Control Room dashboard at http://localhost:8080/dashboard
 
 ## Troubleshooting
 
