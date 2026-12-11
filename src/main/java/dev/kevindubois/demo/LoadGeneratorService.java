@@ -36,6 +36,8 @@ public class LoadGeneratorService {
 
     private static final Logger LOG = Logger.getLogger(LoadGeneratorService.class);
     private static final double BASELINE_FUNNEL_COMPLETION_PROB = 0.42;
+    private static final double SIMPLE_EMAIL_SHARE = 0.30;
+    private static final String[] SIMPLE_NAMES = {"alice", "bob", "sam", "mia", "leo", "zoe"};
     private static final String[] PLANS = {"developer-trial", "team-sandbox", "enterprise-preview"};
 
     @Inject
@@ -107,7 +109,7 @@ public class LoadGeneratorService {
     private void runSignupJourney(String httpTarget) {
         try {
             ThreadLocalRandom rng = ThreadLocalRandom.current();
-            String email = "user-" + rng.nextInt(1, 100_000) + "@darkfactory.dev";
+            String email = generateRealisticEmail(rng);
             String plan = PLANS[rng.nextInt(PLANS.length)];
             boolean completesFunnel = rng.nextDouble() < BASELINE_FUNNEL_COMPLETION_PROB;
 
@@ -139,6 +141,18 @@ public class LoadGeneratorService {
         } catch (Exception e) {
             LOG.debugf("Synthetic signup journey failed: %s", e.getMessage());
         }
+    }
+
+    private static String generateRealisticEmail(ThreadLocalRandom rng) {
+        if (rng.nextDouble() < SIMPLE_EMAIL_SHARE) {
+            return SIMPLE_NAMES[rng.nextInt(SIMPLE_NAMES.length)] + "@darkfactory.dev";
+        }
+        int id = rng.nextInt(1, 100_000);
+        return switch (rng.nextInt(3)) {
+            case 0 -> "user-" + id + "@darkfactory.dev";
+            case 1 -> "jane.doe" + id + "@darkfactory.dev";
+            default -> "dev+trial" + id + "@darkfactory.dev";
+        };
     }
 
     private static String extractSessionId(String body) {

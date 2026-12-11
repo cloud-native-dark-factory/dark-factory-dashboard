@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 
 /**
  * Multi-step trial signup funnel instrumented with Micrometer/Prometheus
@@ -31,6 +32,10 @@ public class SignupService {
     private static final Logger LOG = Logger.getLogger(SignupService.class);
     private static final int MAX_TRACKED_SESSIONS = 2000;
     public static final double SLO_CONVERSION_RATE_PCT = 30.0;
+    // Overly strict validation used by the silent-signup regression: accepts simple
+    // alphabetic emails like "alice@example.com" (passing naive unit tests), but
+    // silently drops real-world addresses containing dots, hyphens, digits, or '+' tags.
+    private static final Pattern STRICT_ALPHA_EMAIL = Pattern.compile("^[a-zA-Z]+@[a-zA-Z]+\\.[a-zA-Z]{2,}$");
 
     @Inject
     MeterRegistry registry;
@@ -132,15 +137,19 @@ public class SignupService {
 
     /**
      * Confirms a signup registration. Under the {@code v5.silent-signup}
-     * scenario flag, confirmation is silently skipped so HTTP 200 responses and
-     * clean logs mask a 0% conversion regression in Prometheus.
+     * scenario flag, an overly strict email check silently drops confirmations
+     * for addresses containing dots, hyphens, digits, or '+' tags (~70% of live
+     * traffic) while returning HTTP 200 with clean logs and passing simple
+     * alphabetic unit-test inputs like {@code alice@example.com}.
      */
     boolean confirmRegistration(String sessionId, String email, String plan) {
-        if (silentSignupBugEnabled) {
-            // Silent business regression: returns accepted without recording completion
+        if (email == null || email.isBlank()) {
             return false;
         }
-        return email != null && !email.isBlank();
+        if (silentSignupBugEnabled) {
+            return STRICT_ALPHA_EMAIL.matcher(email).matches();
+        }
+        return true;
     }
 
     public SignupStats stats() {
