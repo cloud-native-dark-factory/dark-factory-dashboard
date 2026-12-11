@@ -6,18 +6,24 @@ Quarkus canary target, storefront, and factory control room UI for the AI-powere
 
 ## Overview
 
-The app is the canary deployment target for `rollouts-plugin-metric-ai` and `kubernetes-agent`. The GitHub Actions workflow builds four images from the same source:
+The app is the canary deployment target for `rollouts-plugin-metric-ai` and `kubernetes-agent`. The GitHub Actions workflow builds five images from the same source:
 
-- `v1.stable` — healthy baseline
+- `v1.stable` — healthy baseline (~42% trial signup conversion)
 - `v2.nullpointer` — `NullPointerException` on 20% of user lookups
 - `v3.memoryleak` — 1MB allocated per request, latency climbs with heap
 - `v4.latency` — latency drift after a 20-second grace period, clean logs
+- `v5.silent-signup` — HTTP 200, clean logs, passing `/q/health`, while signup completions drop to 0% in Prometheus (`signup_completed_total`)
 
 The flags are compiled into each image. They are not runtime configuration.
 
+## Routes
+
+- `/` — Server-rendered Qute signup storefront (`StorefrontResource`, multi-step `/api/signup/start` and `/api/signup/complete` funnel instrumented with `signup_attempts_total`, `signup_completed_total`, and `signup_step_duration_seconds`).
+- `/dashboard` — Factory control room UI (`DashboardResource`) showing live Gateway API traffic split, signup conversion rate vs 30% SLO, System One decision card, pause-gate buttons, and remediation sandbox log stream.
+
 ## Stack
 
-Java 25, Quarkus 4.x with REST endpoints, a Qute dashboard, and a built-in load generator.
+Java 25, Quarkus 4.x with REST endpoints, Qute templates, plain static CSS/JS under `META-INF/resources/static/` (no Node/esbuild bundler), `quarkus-container-image-jib` for daemonless unprivileged builds, and a built-in synthetic funnel load generator.
 
 ## Development
 

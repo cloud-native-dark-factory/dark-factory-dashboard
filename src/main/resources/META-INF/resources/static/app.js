@@ -77,12 +77,14 @@ function updateDashboard() {
     Promise.all([
         fetch('/api/status').then(r => r.json()),
         fetch('/api/rollout/status').then(r => r.json()),
-        fetch('/api/rollout/metrics').then(r => r.json())
+        fetch('/api/rollout/metrics').then(r => r.json()),
+        fetch('/api/signup/stats').then(r => r.ok ? r.json() : null).catch(() => null)
     ])
-    .then(([metricsData, rolloutData, versionMetrics]) => {
+    .then(([metricsData, rolloutData, versionMetrics, signupStats]) => {
         updateRolloutProgress(rolloutData);
         updateTrafficDistribution(rolloutData, versionMetrics);
         updateAIAnalysis(rolloutData, metricsData, versionMetrics);
+        updateSignupFunnel(signupStats);
         visualizeRealRequests(versionMetrics);
         clearError();
     })
@@ -1164,4 +1166,17 @@ function revertRequestsBox() {
     if (box) box.style.display = 'block';
     if (legend) legend.style.display = 'flex';
     if (title) title.firstChild.textContent = 'Live Requests ';
+}
+
+function updateSignupFunnel(stats) {
+    if (!stats) return;
+    const rateEl = document.getElementById('funnelRate');
+    const countsEl = document.getElementById('funnelCounts');
+    const badgeEl = document.getElementById('funnelStatusBadge');
+    if (rateEl) rateEl.textContent = (stats.conversionRatePct || 0).toFixed(1) + '%';
+    if (countsEl) countsEl.textContent = stats.completed + ' / ' + stats.attempts;
+    if (badgeEl) {
+        badgeEl.textContent = stats.healthy ? 'Healthy' : 'SLO Breach';
+        badgeEl.className = 'quality-verdict-badge ' + (stats.healthy ? 'passed' : 'failed');
+    }
 }

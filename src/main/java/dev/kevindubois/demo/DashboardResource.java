@@ -10,7 +10,12 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-@Path("/")
+/**
+ * Factory control room UI at {@code /dashboard}. Displays live HTTPRoute
+ * weights, signup conversion metrics, System One decision probabilities,
+ * pause-gate controls, and sandbox remediation streams.
+ */
+@Path("/dashboard")
 public class DashboardResource {
 
     @Inject
@@ -22,17 +27,19 @@ public class DashboardResource {
     @ConfigProperty(name = "app.version", defaultValue = "1.0.0")
     String appVersion;
 
+    @ConfigProperty(name = "app.variant", defaultValue = "baseline")
+    String appVariant;
+
     @ConfigProperty(name = "scenario.mode", defaultValue = "happy")
     String scenarioMode;
 
     @GET
     @Produces(MediaType.TEXT_HTML)
     public TemplateInstance get() {
-        // the bundles are content-hashed, but the HTML itself must always be
-        // fetched fresh so a new deploy is visible without a hard refresh
         routingContext.response().putHeader("Cache-Control", "no-cache");
         return dashboard
                 .data("version", appVersion)
+                .data("variant", appVariant)
                 .data("scenario", scenarioMode);
     }
 }

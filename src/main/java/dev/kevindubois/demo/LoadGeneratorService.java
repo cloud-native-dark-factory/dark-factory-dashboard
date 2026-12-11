@@ -1,5 +1,6 @@
 package dev.kevindubois.demo;
 
+import dev.kevindubois.demo.signup.SignupService;
 import io.quarkus.runtime.Startup;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -7,129 +8,161 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Built-in load generator that continuously generates traffic to the application's own endpoints.
- * This enables fast and accurate analysis during canary deployments by ensuring consistent traffic.
- * 
- * The load generator:
- * - Starts automatically when the application starts (after a configurable delay)
- * - Generates configurable requests per second (default: 50 req/sec)
- * - Hits the /api/status endpoint
- * - Runs asynchronously without blocking the main application
- * - Can be disabled via configuration for local development
+ * Built-in synthetic load generator that drives both HTTP health/API traffic
+ * ({@code /api/status}, {@code /api/user}) and realistic multi-step trial
+ * signup funnel journeys ({@code /api/signup/start} -> {@code /api/signup/complete}).
+ *
+ * <p>When {@code load.generator.target-url} is set (for example an HTTPRoute
+ * URL), funnel journeys execute over HTTP; otherwise they invoke the local pod's
+ * resources directly so every stable and canary pod emits cohort Prometheus
+ * counters for the 5-second PodMonitor.
  */
 @Startup
 @ApplicationScoped
 public class LoadGeneratorService {
-    
+
     private static final Logger LOG = Logger.getLogger(LoadGeneratorService.class);
-    
+    private static final double BASELINE_FUNNEL_COMPLETION_PROB = 0.42;
+    private static final String[] PLANS = {"developer-trial", "team-sandbox", "enterprise-preview"};
+
     @Inject
     MetricsResource metricsResource;
-    
+
     @Inject
     UserResource userResource;
-    
+
+    @Inject
+    SignupService signupService;
+
     @ConfigProperty(name = "load.generator.enabled", defaultValue = "true")
     boolean enabled;
-    
-    @ConfigProperty(name = "load.generator.requests.per.second", defaultValue = "50")
+
+    @ConfigProperty(name = "load.generator.requests.per.second", defaultValue = "15")
     int requestsPerSecond;
 
-    private final ExecutorService executorService = Executors.newFixedThreadPool(10);
+    @ConfigProperty(name = "load.generator.signups.per.second", defaultValue = "6")
+    int signupsPerSecond;
+
+    @ConfigProperty(name = "load.generator.target-url", defaultValue = "")
+    Optional<String> targetUrl;
+
+    private final ExecutorService executorService = Executors.newFixedThreadPool(8);
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(2))
+            .build();
     private final AtomicLong totalGeneratedRequests = new AtomicLong(0);
     private volatile boolean initialized = false;
 
-    /**
-     * Scheduled method that generates load at the configured rate.
-     * Runs every second and generates the configured number of requests per second.
-     * Quarkus scheduler doesn't support intervals less than 1 second, so we batch the requests.
-     *
-     * The 1-second delay matters for the canary analysis: the first analysis
-     * fetches canary logs roughly five seconds after the pod is ready, and
-     * log-only bug scenarios (the NPE) are only visible once the load
-     * generator has run. A longer delay made that first fetch a coin flip.
-     */
     @Scheduled(every = "1s", delay = 1, delayUnit = java.util.concurrent.TimeUnit.SECONDS)
     void generateLoad() {
-        if (!enabled) {
+        if (!enabled || metricsResource == null || userResource == null || signupService == null) {
             return;
         }
-        
-        // Check if resources are initialized before proceeding
-        if (metricsResource == null || userResource == null) {
-            LOG.warn("Resources not yet initialized, skipping load generation cycle");
-            return;
-        }
-        
-        // Log initialization message once
+
+        String httpTarget = targetUrl.orElse("").trim().replaceAll("/+$", "");
+
         if (!initialized) {
             initialized = true;
-            LOG.info("Load generator started - generating " + requestsPerSecond + " requests/second");
-            LOG.info("Load generator will hit /api/status (80%) and /api/user (20%) endpoints");
+            LOG.infof("Load generator started: %d api req/s + %d signup journeys/s (target=%s)",
+                    requestsPerSecond, signupsPerSecond, httpTarget.isEmpty() ? "in-process" : httpTarget);
         }
-        
-        // Generate the configured number of requests per second
+
         for (int i = 0; i < requestsPerSecond; i++) {
-            // Generate request asynchronously to avoid blocking the scheduler
             CompletableFuture.runAsync(() -> {
                 try {
-                    // 20% of requests hit the user endpoint, 80% hit status endpoint
-                    if (Math.random() < 0.2) {
-                        // Call user endpoint with random user ID (1-10)
-                        int userId = (int) (Math.random() * 10) + 1;
+                    if (ThreadLocalRandom.current().nextDouble() < 0.2) {
+                        int userId = ThreadLocalRandom.current().nextInt(1, 11);
                         userResource.getUser(String.valueOf(userId));
                     } else {
-                        // Call the status endpoint
                         metricsResource.getStatus();
                     }
-                    
                     long count = totalGeneratedRequests.incrementAndGet();
-                    
-                    // Log progress every 100 requests
-                    if (count % 100 == 0) {
-                        LOG.debug("Load generator: " + count + " requests generated");
-                    }
-                    
-                    // Log milestone every 1000 requests
                     if (count % 1000 == 0) {
-                        LOG.info("Load generator milestone: " + count + " total requests generated");
+                        LOG.infof("Load generator milestone: %d total requests generated", count);
                     }
-                    
                 } catch (Exception e) {
-                    // Catch and log exceptions without failing the app
-                    LOG.error("Load generator request failed: " + e.getMessage());
-                    // Don't rethrow - we want the load generator to continue
+                    LOG.debugf("Load generator API request failed: %s", e.getMessage());
                 }
             }, executorService);
         }
+
+        for (int i = 0; i < signupsPerSecond; i++) {
+            CompletableFuture.runAsync(() -> runSignupJourney(httpTarget), executorService);
+        }
     }
-    
-    /**
-     * Get the total number of requests generated by the load generator.
-     * Useful for monitoring and debugging.
-     */
+
+    private void runSignupJourney(String httpTarget) {
+        try {
+            ThreadLocalRandom rng = ThreadLocalRandom.current();
+            String email = "user-" + rng.nextInt(1, 100_000) + "@darkfactory.dev";
+            String plan = PLANS[rng.nextInt(PLANS.length)];
+            boolean completesFunnel = rng.nextDouble() < BASELINE_FUNNEL_COMPLETION_PROB;
+
+            if (httpTarget.isEmpty()) {
+                SignupService.SignupSession session = signupService.startSignup(email, plan);
+                if (completesFunnel) {
+                    signupService.completeSignup(session.sessionId(), email, plan);
+                }
+            } else {
+                String startPayload = "{\"email\":\"" + email + "\",\"plan\":\"" + plan + "\"}";
+                HttpRequest startReq = HttpRequest.newBuilder(URI.create(httpTarget + "/api/signup/start"))
+                        .timeout(Duration.ofSeconds(2))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(startPayload))
+                        .build();
+                HttpResponse<String> startResp = httpClient.send(startReq, HttpResponse.BodyHandlers.ofString());
+                if (startResp.statusCode() == 200 && completesFunnel) {
+                    String sessionId = extractSessionId(startResp.body());
+                    String completePayload = "{\"sessionId\":\"" + sessionId + "\",\"email\":\""
+                            + email + "\",\"plan\":\"" + plan + "\"}";
+                    HttpRequest completeReq = HttpRequest.newBuilder(URI.create(httpTarget + "/api/signup/complete"))
+                            .timeout(Duration.ofSeconds(2))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(completePayload))
+                            .build();
+                    httpClient.send(completeReq, HttpResponse.BodyHandlers.discarding());
+                }
+            }
+        } catch (Exception e) {
+            LOG.debugf("Synthetic signup journey failed: %s", e.getMessage());
+        }
+    }
+
+    private static String extractSessionId(String body) {
+        if (body == null) {
+            return "";
+        }
+        int idx = body.indexOf("\"sessionId\":\"");
+        if (idx < 0) {
+            return "";
+        }
+        int start = idx + 13;
+        int end = body.indexOf('"', start);
+        return end > start ? body.substring(start, end) : "";
+    }
+
     public long getTotalGeneratedRequests() {
         return totalGeneratedRequests.get();
     }
-    
-    /**
-     * Check if the load generator is enabled.
-     */
+
     public boolean isEnabled() {
         return enabled;
     }
-    
-    /**
-     * Get the configured requests per second rate.
-     */
+
     public int getRequestsPerSecond() {
         return requestsPerSecond;
     }
 }
-

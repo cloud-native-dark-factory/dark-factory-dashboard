@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI-Powered Progressive Delivery Demo</title>
-    {#bundle /}
+    <title>Dark Factory Control Room</title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+    <script src="/static/app.js" defer></script>
 </head>
 <body>
     <div class="dashboard conference-theme">
@@ -12,9 +13,10 @@
         <header class="top-bar">
             <div class="top-bar-left">
                 <div class="brand-block">
-                    <h1 class="logo">AI-Powered Progressive Delivery</h1>
+                    <h1 class="logo">Dark Factory Control Room</h1>
                 </div>
                 <div class="version-badge">v{version}</div>
+                <a href="/" class="theme-toggle" style="text-decoration:none">Storefront &rarr;</a>
             </div>
             <div class="top-bar-right">
                 <div id="rolloutStatusBadge">
@@ -173,6 +175,21 @@
                     <div class="quality-values">
                         <span class="quality-value">Analysis confidence: <strong id="graderSelfReported">&mdash;</strong></span>
                         <span class="quality-value">Quality check: <strong id="graderProbability">&mdash;</strong></span>
+                    </div>
+                </div>
+
+                <!-- Business Funnel Conversion Card (Prometheus / Micrometer) -->
+                <div class="quality-card" id="businessFunnelCard">
+                    <div class="quality-header">
+                        <div class="quality-title-group">
+                            <span class="quality-title">Signup Conversion Funnel</span>
+                            <span class="quality-model-badge">SLO &ge; 30%</span>
+                        </div>
+                        <span class="quality-verdict-badge" id="funnelStatusBadge">&mdash;</span>
+                    </div>
+                    <div class="quality-values">
+                        <span class="quality-value">Conversion: <strong id="funnelRate">&mdash;</strong></span>
+                        <span class="quality-value">Completed: <strong id="funnelCounts">&mdash;</strong></span>
                     </div>
                 </div>
 
