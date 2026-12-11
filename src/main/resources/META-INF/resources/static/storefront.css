@@ -154,6 +154,31 @@ body {
     background: #eef6ff;
     color: #0b4db8;
     font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sf-result.sf-result-success {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.sf-btn-secondary {
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    font-size: 0.86rem;
+    cursor: pointer;
+}
+
+.sf-btn-secondary:hover {
+    opacity: 0.85;
 }
 
 .sf-telemetry {

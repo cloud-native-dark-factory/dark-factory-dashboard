@@ -108,6 +108,15 @@
             refreshStats();
         });
 
+        function resetSignupForm() {
+            currentSession = null;
+            document.getElementById('signupResult').style.display = 'none';
+            document.getElementById('signupStep2').style.display = 'none';
+            document.getElementById('signupStep1').style.display = 'flex';
+            document.getElementById('step2Tag').classList.remove('active');
+            document.getElementById('step1Tag').classList.add('active');
+        }
+
         document.getElementById('completeBtn').addEventListener('click', async () => {
             if (!currentSession) return;
             const resp = await fetch('/api/signup/complete', {
@@ -122,10 +131,18 @@
             const data = await resp.json();
             document.getElementById('signupStep2').style.display = 'none';
             const res = document.getElementById('signupResult');
-            res.style.display = 'block';
-            res.textContent = data.confirmed
-                ? 'Pass activated for ' + data.email + ' (' + data.plan + ').'
-                : 'Request accepted for ' + data.email + ' (pending confirmation).';
+            res.style.display = 'flex';
+            res.className = 'sf-result sf-result-success';
+            res.replaceChildren();
+            const msg = document.createElement('div');
+            msg.textContent = 'Trial pass activated for ' + data.email + ' (' + data.plan + ').';
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'sf-btn-secondary';
+            retryBtn.textContent = 'Start another signup';
+            retryBtn.addEventListener('click', resetSignupForm);
+            res.appendChild(msg);
+            res.appendChild(retryBtn);
             refreshStats();
         });
 
