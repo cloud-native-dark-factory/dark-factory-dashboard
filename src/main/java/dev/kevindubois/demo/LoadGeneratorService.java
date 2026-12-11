@@ -55,7 +55,7 @@ public class LoadGeneratorService {
     @ConfigProperty(name = "load.generator.requests.per.second", defaultValue = "15")
     int requestsPerSecond;
 
-    @ConfigProperty(name = "load.generator.signups.per.second", defaultValue = "6")
+    @ConfigProperty(name = "load.generator.signups.per.second", defaultValue = "4")
     int signupsPerSecond;
 
     @ConfigProperty(name = "load.generator.target-url", defaultValue = "")

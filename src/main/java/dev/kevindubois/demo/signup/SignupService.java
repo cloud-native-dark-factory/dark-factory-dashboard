@@ -23,8 +23,9 @@ import java.util.regex.Pattern;
  *
  * <p>When {@code enable.silent.signup.bug} is true (the {@code v5.silent-signup}
  * scenario), HTTP endpoints still return 200 OK with clean logs and passing
- * health checks, while signup completions are silently dropped so canary
- * conversion collapses to 0% in Prometheus.
+ * health checks, while an overly strict email check silently drops ~70% of
+ * real-world confirmations so canary conversion drops to ~12% in Prometheus
+ * (breaching the 30% SLO).
  */
 @ApplicationScoped
 public class SignupService {

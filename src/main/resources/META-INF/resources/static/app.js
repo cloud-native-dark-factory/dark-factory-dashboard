@@ -1170,13 +1170,17 @@ function revertRequestsBox() {
 
 function updateSignupFunnel(stats) {
     if (!stats) return;
+    const cardEl = document.getElementById('businessFunnelCard');
     const rateEl = document.getElementById('funnelRate');
     const countsEl = document.getElementById('funnelCounts');
     const badgeEl = document.getElementById('funnelStatusBadge');
     if (rateEl) rateEl.textContent = (stats.conversionRatePct || 0).toFixed(1) + '%';
     if (countsEl) countsEl.textContent = stats.completed + ' / ' + stats.attempts;
+    if (cardEl) {
+        cardEl.classList.toggle('passed', !!stats.healthy);
+        cardEl.classList.toggle('failed', !stats.healthy);
+    }
     if (badgeEl) {
         badgeEl.textContent = stats.healthy ? 'Healthy' : 'SLO Breach';
-        badgeEl.className = 'quality-verdict-badge ' + (stats.healthy ? 'passed' : 'failed');
     }
 }

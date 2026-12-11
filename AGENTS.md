@@ -12,7 +12,7 @@ The app is the canary deployment target for `rollouts-plugin-metric-ai` and `kub
 - `v2.nullpointer` — `NullPointerException` on 20% of user lookups
 - `v3.memoryleak` — 1MB allocated per request, latency climbs with heap
 - `v4.latency` — latency drift after a 20-second grace period, clean logs
-- `v5.silent-signup` — HTTP 200, clean logs, passing `/q/health`, while signup completions drop to 0% in Prometheus (`signup_completed_total`)
+- `v5.silent-signup` — HTTP 200, clean logs, passing `/q/health`, while overly strict email validation drops signup conversion to ~12% in Prometheus (`signup_completed_total`, breaching the 30% SLO)
 
 The flags are compiled into each image. They are not runtime configuration.
 
