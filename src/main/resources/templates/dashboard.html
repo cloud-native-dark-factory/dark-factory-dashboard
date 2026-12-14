@@ -8,209 +8,104 @@
     <script src="/static/app.js" defer></script>
 </head>
 <body>
-    <div class="dashboard conference-theme">
-        <!-- Top Bar: Header + Status -->
-        <header class="top-bar">
-            <div class="top-bar-left">
-                <div class="brand-block">
-                    <h1 class="logo">Dark Factory Control Room</h1>
-                </div>
-                <div class="version-badge">v{version}</div>
-                <a href="/" class="theme-toggle" style="text-decoration:none">Storefront &rarr;</a>
-            </div>
-            <div class="top-bar-right">
-                <div id="rolloutStatusBadge">
-                    <div class="status-badge progressing"><div class="status-dot"></div>Loading</div>
-                </div>
-                <div class="phase-message" id="rolloutMessage">Connecting...</div>
-                <div class="demo-controls">
-                    <button id="displayModeToggle" class="theme-toggle" type="button" aria-label="Switch display mode">
-                        Light Mode
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        <div id="errorContainer"></div>
-
-        <!-- Status Strip: Traffic + Rollout Stages -->
-        <div class="status-strip">
-            <div class="strip-section traffic-strip">
-                <div class="strip-label">Traffic Split</div>
-                <div class="traffic-bar">
-                    <div class="traffic-segment traffic-stable" id="stableSegment" style="width: 100%">
-                        <span id="stablePercentage">100%</span>
-                    </div>
-                    <div class="traffic-segment traffic-canary" id="canarySegment" style="width: 0%">
-                        <span id="canaryPercentage">0%</span>
-                    </div>
-                    <div class="traffic-held-badge" id="trafficHeldBadge">&#9208; HELD</div>
-                </div>
-                <div class="traffic-labels">
-                    <span class="traffic-label stable">
-                        <span>Stable</span>
-                        <span class="traffic-meta" id="stablePodCount">0 pods</span>
-                    </span>
-                    <span class="traffic-label canary">
-                        <span>Canary</span>
-                        <span class="traffic-meta" id="canaryPodCount">0 pods</span>
-                    </span>
-                </div>
-            </div>
-            <div class="strip-divider"></div>
-            <div class="strip-section stages-strip">
-                <div class="strip-label">Rollout Stages</div>
-                <div class="stages-row">
-                    <div class="stage-pip" data-weight="0" data-step="0">
-                        <div class="pip-marker">0%</div>
-                        <div class="pip-label">Start</div>
-                    </div>
-                    <div class="stage-connector"></div>
-                    <div class="stage-pip" data-weight="10" data-step="0,1">
-                        <div class="pip-marker">10%</div>
-                        <div class="pip-label">Initial</div>
-                    </div>
-                    <div class="stage-connector"></div>
-                    <div class="stage-pip" data-weight="10" data-step="2,3">
-                        <div class="pip-marker">10%</div>
-                        <div class="pip-label">Analysis</div>
-                    </div>
-                    <div class="stage-connector"></div>
-                    <div class="stage-pip" data-weight="60" data-step="4,5">
-                        <div class="pip-marker">60%</div>
-                        <div class="pip-label">Expand</div>
-                    </div>
-                    <div class="stage-connector"></div>
-                    <div class="stage-pip" data-weight="100" data-step="6">
-                        <div class="pip-marker">100%</div>
-                        <div class="pip-label">Complete</div>
-                    </div>
-                </div>
-            </div>
+<div class="df-app">
+    <header class="df-topbar">
+        <div class="df-brand">
+            <h1 class="df-title">Dark Factory Control Room</h1>
+            <span class="df-pill" id="versionPill">v{version}</span>
+            <span class="df-pill badge-ok" id="modePill">LIVE</span>
+            <span class="df-pill" id="rolloutPhasePill">Connecting...</span>
         </div>
-
-        <!-- Main Content: Activity Feed + Right Panel -->
-        <div class="main-content">
-            <!-- Left: Analysis Activity Feed -->
-            <div class="activity-panel">
-                <div class="panel-header">
-                    <div class="panel-title-group">
-                        <span class="panel-icon" aria-hidden="true">
-                            <svg class="panel-icon-svg" viewBox="0 0 24 24" focusable="false">
-                                <rect x="5" y="7" width="14" height="10" rx="1.2"></rect>
-                                <circle cx="10" cy="12" r="1.1"></circle>
-                                <circle cx="14" cy="12" r="1.1"></circle>
-                                <path d="M8 15h8"></path>
-                                <path d="M12 7V4"></path>
-                                <path d="M9 4h6"></path>
-                            </svg>
-                        </span>
-                        <h2 class="panel-title">Analysis Activity</h2>
-                    </div>
-                    <div class="activity-status" id="activityStatus">
-                        <div class="activity-dot"></div>
-                        <span>Live</span>
-                    </div>
-                </div>
-                <div class="activity-feed" id="activityFeed">
-                    <div class="activity-empty" id="activityEmpty">
-                        Waiting for agent activity...
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right: Decision + Requests/Remediation Log -->
-            <div class="info-panel">
-                <!-- AI Decision -->
-                <div class="decision-card" id="decisionCard">
-                    <div class="decision-header">
-                        <span class="decision-phase-label">AI Analysis</span>
-                        <div class="decision-header-badges">
-                            <span class="measurement-badge" id="measurementBadge" style="display:none"></span>
-                            <span class="decision-phase-badge" id="decisionPhaseBadge">Waiting</span>
-                        </div>
-                    </div>
-                    <div class="decision-verdict" id="decisionVerdict">
-                        <span class="verdict-icon" id="verdictIcon"></span>
-                        <span class="verdict-text" id="verdictText">Waiting for analysis...</span>
-                    </div>
-                    <div class="decision-message" id="decisionMessage"></div>
-                    <div class="gate-controls" id="gateControls" style="display:none">
-                        <div class="gate-controls-title">&#9208; Pause gate &mdash; rollout held</div>
-                        <div class="gate-buttons">
-                            <button class="gate-btn gate-promote" id="promoteBtn" type="button">&#10004; Promote</button>
-                            <button class="gate-btn gate-abort" id="abortBtn" type="button">&#10006; Abort</button>
-                        </div>
-                        <div class="gate-error" id="gateError"></div>
-                    </div>
-                    <details class="decision-error-details" id="decisionErrorDetails" style="display:none">
-                        <summary>Error details</summary>
-                        <pre class="decision-error-log" id="decisionErrorLog"></pre>
-                    </details>
-                </div>
-
-                <!-- Analysis Quality Check (decision model) -->
-                <div class="quality-card" id="graderCard" style="display:none">
-                    <div class="quality-header">
-                        <div class="quality-title-group">
-                            <span class="quality-title">Analysis Quality Check</span>
-                            <span class="quality-model-badge">Decision model</span>
-                        </div>
-                        <span class="quality-verdict-badge" id="graderVerdictBadge">&mdash;</span>
-                    </div>
-                    <div class="quality-gauge">
-                        <div class="quality-gauge-track">
-                            <div class="quality-zone quality-zone-failed"></div>
-                            <div class="quality-zone quality-zone-neutral"></div>
-                            <div class="quality-zone quality-zone-passed"></div>
-                            <div class="quality-needle" id="graderNeedle"></div>
-                        </div>
-                        <div class="quality-scale">
-                            <span>0.0</span>
-                            <span>0.3</span>
-                            <span>0.5</span>
-                            <span>1.0</span>
-                        </div>
-                    </div>
-                    <div class="quality-values">
-                        <span class="quality-value">Analysis confidence: <strong id="graderSelfReported">&mdash;</strong></span>
-                        <span class="quality-value">Quality check: <strong id="graderProbability">&mdash;</strong></span>
-                    </div>
-                </div>
-
-                <!-- Business Funnel Conversion Card (Prometheus / Micrometer) -->
-                <div class="quality-card" id="businessFunnelCard">
-                    <div class="quality-header">
-                        <div class="quality-title-group">
-                            <span class="quality-title">Signup Conversion Funnel</span>
-                            <span class="quality-model-badge">SLO &ge; 30%</span>
-                        </div>
-                        <span class="quality-verdict-badge" id="funnelStatusBadge">&mdash;</span>
-                    </div>
-                    <div class="quality-values">
-                        <span class="quality-value">Conversion: <strong id="funnelRate">&mdash;</strong></span>
-                        <span class="quality-value">Completed: <strong id="funnelCounts">&mdash;</strong></span>
-                    </div>
-                </div>
-
-                <!-- Live Request Flow / Remediation Log (swaps while a remediation sandbox runs) -->
-                <div class="requests-card" id="requestsCard">
-                    <div class="requests-title" id="requestsTitle">Live Requests <span class="stream-timer" id="streamTimer"></span></div>
-                    <div class="stream-context" id="streamContext" style="display:none"></div>
-                    <div class="request-visualization" id="requestVisualization"></div>
-                    <div class="agent-stream" id="agentStream" style="display:none"></div>
-                    <div class="request-flow-legend" id="requestLegend">
-                        <span class="req-legend"><span class="req-dot stable"></span>Stable</span>
-                        <span class="req-legend"><span class="req-dot canary-success"></span>Canary OK</span>
-                        <span class="req-legend"><span class="req-dot canary-error"></span>Canary Err</span>
-                    </div>
-                </div>
-            </div>
+        <div class="df-controls">
+            <button class="df-btn" id="simulateBtn" type="button">Simulate Loop</button>
+            <button class="df-btn" id="playPauseBtn" type="button" style="display:none">Pause</button>
+            <button class="df-btn" id="themeBtn" type="button">Light Mode</button>
+            <a class="df-btn" href="/">Storefront &rarr;</a>
         </div>
+    </header>
 
-        <div class="footer">
-            Powered by Quarkus &bull; Argo Rollouts &bull; AI Analysis
-        </div>
+    <div class="df-stagebar" id="simStagebar" style="display:none">
+        <div class="stage-chips" id="stageChips"></div>
+        <div class="stage-narrative" id="stageNarrative"></div>
     </div>
+
+    <main class="df-grid">
+        <section class="df-canvas-wrap" id="graphStage">
+            <canvas id="graphParticles"></canvas>
+            <svg id="graphSvg" viewBox="0 0 1000 580" preserveAspectRatio="xMidYMid meet"></svg>
+
+            <div class="df-popover" id="nodePopover" role="dialog" aria-modal="false">
+                <div class="df-pop-head">
+                    <span class="df-pop-title" id="popTitle">Node</span>
+                    <button class="df-pop-close" id="popClose" type="button" aria-label="Close">&times;</button>
+                </div>
+                <div id="popBody"></div>
+            </div>
+
+            <div class="df-statusbar" id="statusBar">
+                <span class="df-status-dot" id="statusDot"></span>
+                <span class="df-status-text" id="statusText">Watching production rollout &amp; Prometheus signup funnel</span>
+                <span class="df-status-timer" id="statusTimer"></span>
+                <span class="df-status-hint">Click any node for details</span>
+            </div>
+        </section>
+
+        <aside class="df-sidebar">
+            <div class="df-card">
+                <h3>
+                    <span>Autonomous Decision</span>
+                    <span class="df-pill" id="actionPill">STANDBY</span>
+                </h3>
+                <div class="df-verdict" id="decisionVerdict">Healthy</div>
+                <div class="df-detail" id="decisionDetail">Waiting for canary rollout or analysis event.</div>
+            </div>
+
+            <div class="df-card">
+                <h3>
+                    <span>System One Grader</span>
+                    <span class="df-pill" id="failureModePill">healthy</span>
+                </h3>
+                <div class="df-rings" id="graderRings"></div>
+            </div>
+
+            <div class="df-card">
+                <h3>
+                    <span>Sandbox Repair Loop</span>
+                    <div class="df-card-pills">
+                        <span class="df-pill" id="attemptPill">0/3</span>
+                        <span class="df-pill" id="prPill">IDLE</span>
+                    </div>
+                </h3>
+                <div class="df-detail" id="sandboxInfo">Standing by &mdash; triggers only on verified code or business defects.</div>
+                <div class="df-repair-steps" id="repairSteps">
+                    <div class="df-rstep" data-s="1">1. Clone</div>
+                    <div class="df-rstep" data-s="2">2. Patch</div>
+                    <div class="df-rstep" data-s="3">3. Test</div>
+                    <div class="df-rstep" data-s="4">4. PR</div>
+                </div>
+            </div>
+
+            <div class="df-card df-gate-card" id="gateCard">
+                <div>
+                    <h3>
+                        <span>Human Pause Gate</span>
+                        <span class="df-pill badge-ok" id="gatePill">AUTO</span>
+                    </h3>
+                    <div class="df-detail df-gate-status" id="gateStatus">
+                        Rollout runs autonomously unless confidence falls below threshold.
+                    </div>
+                    <div class="df-gate-btns">
+                        <button class="df-gate-btn promote" id="promoteBtn" type="button">&#10004; Promote</button>
+                        <button class="df-gate-btn abort" id="abortBtn" type="button">&#10006; Abort</button>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="df-links-head"><span>Factory Links</span></h3>
+                    <div class="df-links" id="factoryLinks"></div>
+                </div>
+            </div>
+        </aside>
+    </main>
+</div>
 </body>
 </html>
