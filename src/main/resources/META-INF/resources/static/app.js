@@ -11,6 +11,10 @@
     const popover = document.getElementById('nodePopover');
     const popTitle = document.getElementById('popTitle');
     const popBody = document.getElementById('popBody');
+    const simBtn = document.getElementById('simulateBtn');
+    const ppBtn = document.getElementById('playPauseBtn');
+    const stageBar = document.getElementById('simStagebar');
+    const modePill = document.getElementById('modePill');
 
     const SIM_STAGES = [
         {
@@ -167,6 +171,7 @@
     }
 
     let mode = 'live';
+    let userForcedMode = false;
     let simStageIdx = 2;
     let simPlaying = true;
     let simTimer = null;
@@ -325,6 +330,35 @@
         if (mode === 'live') refreshUI();
     }
 
+    function enterSimMode(reasonPill) {
+        mode = 'sim';
+        simPlaying = true;
+        simBtn.textContent = 'Switch to Live';
+        simBtn.classList.add('sim-active');
+        ppBtn.style.display = '';
+        ppBtn.textContent = 'Pause';
+        stageBar.style.display = 'flex';
+        modePill.textContent = reasonPill || 'SIMULATION';
+        modePill.className = 'df-pill badge-repair';
+        buildSimChips();
+        setSimStage(2);
+        startSimAutoPlay();
+    }
+
+    function enterLiveMode() {
+        mode = 'live';
+        if (simTimer) clearInterval(simTimer);
+        simBtn.textContent = 'Simulate Loop';
+        simBtn.classList.remove('sim-active');
+        ppBtn.style.display = 'none';
+        stageBar.style.display = 'none';
+        modePill.textContent = 'LIVE';
+        modePill.className = 'df-pill badge-ok';
+        state = liveState;
+        refreshUI();
+        pollRolloutAndStats();
+    }
+
     async function pollRolloutAndStats() {
         if (mode !== 'live') return;
         const [roll, stats, sb] = await Promise.all([
@@ -332,6 +366,12 @@
             fetch('/api/signup/stats').then(r => r.ok ? r.json() : null).catch(() => null),
             fetch('/api/sandbox/active').then(r => r.ok ? r.json() : null).catch(() => null)
         ]);
+
+        const clusterUnavailable = !roll || roll.phase === 'Error' || roll.phase === 'NotFound';
+        if (clusterUnavailable && !userForcedMode) {
+            enterSimMode('DEMO · NO CLUSTER');
+            return;
+        }
 
         if (roll) {
             if (roll.podHash && lastPodHash && roll.podHash !== lastPodHash) {
@@ -852,36 +892,12 @@
     document.getElementById('promoteBtn').addEventListener('click', () => sendGate('promote'));
     document.getElementById('abortBtn').addEventListener('click', () => sendGate('abort'));
 
-    const simBtn = document.getElementById('simulateBtn');
-    const ppBtn = document.getElementById('playPauseBtn');
-    const stageBar = document.getElementById('simStagebar');
-    const modePill = document.getElementById('modePill');
-
     simBtn.addEventListener('click', () => {
+        userForcedMode = true;
         if (mode === 'live') {
-            mode = 'sim';
-            simPlaying = true;
-            simBtn.textContent = 'Exit Simulation';
-            simBtn.classList.add('sim-active');
-            ppBtn.style.display = '';
-            ppBtn.textContent = 'Pause';
-            stageBar.style.display = 'flex';
-            modePill.textContent = 'SIMULATION';
-            modePill.className = 'df-pill badge-repair';
-            buildSimChips();
-            setSimStage(2);
-            startSimAutoPlay();
+            enterSimMode('SIMULATION');
         } else {
-            mode = 'live';
-            if (simTimer) clearInterval(simTimer);
-            simBtn.textContent = 'Simulate Loop';
-            simBtn.classList.remove('sim-active');
-            ppBtn.style.display = 'none';
-            stageBar.style.display = 'none';
-            modePill.textContent = 'LIVE';
-            modePill.className = 'df-pill badge-ok';
-            state = liveState;
-            refreshUI();
+            enterLiveMode();
         }
     });
 
