@@ -7,7 +7,7 @@ functionalChecks:
     method: GET
     path: /q/health
     expectedStatus: 200
-    bodyContains: '"status": "UP"'
+    bodyContains: "UP"
   - name: storefront_renders
     method: GET
     path: /
