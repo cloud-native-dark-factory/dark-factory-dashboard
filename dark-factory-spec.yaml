@@ -1,0 +1,50 @@
+apiVersion: dark-factory.io/v1alpha1
+name: dark-factory-dashboard
+
+# Functional checks run against the preview candidate before metric verification.
+functionalChecks:
+  - name: health_up
+    method: GET
+    path: /q/health
+    expectedStatus: 200
+    bodyContains: "UP"
+  - name: storefront_renders
+    method: GET
+    path: /
+    expectedStatus: 200
+    bodyContains: "signup"
+  - name: dashboard_renders
+    method: GET
+    path: /dashboard
+    expectedStatus: 200
+    bodyContains: "Control Room"
+  - name: signup_stats_available
+    method: GET
+    path: /api/signup/stats
+    expectedStatus: 200
+    bodyContains: "conversionRatePct"
+
+# Prometheus business and reliability SLOs enforced by kubernetes-agent POST /verify
+# and during progressive delivery canary analysis.
+slos:
+  - name: signup_conversion_floor
+    metric: signup_conversion_rate
+    operator: ">="
+    threshold: 0.30
+    minSamples: 40
+  - name: http_error_rate_ceiling
+    metric: http_error_rate
+    operator: "<="
+    threshold: 0.05
+    minSamples: 100
+
+# Active Phase 5 business-metric experiment hypothesis.
+experiment:
+  name: streamline-trial-signup
+  hypothesis: "Single-step trial signup increases trial conversion by at least 5 percentage points over the two-step baseline without increasing error rate."
+  metric: signup_conversion_rate
+  baselineVariant: baseline
+  candidateVariant: single-step
+  minLift: 0.05
+  minSamples: 200
+  duration: 3m
