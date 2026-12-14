@@ -28,7 +28,7 @@ class SignupFunnelTest {
                 .then()
                 .statusCode(200)
                 .body(containsString("Dark Factory Control Room"))
-                .body(containsString("Signup Conversion Funnel"));
+                .body(containsString("System One Grader"));
     }
 
     @Test

@@ -2,10 +2,7 @@ package dev.kevindubois.demo;
 
 import dev.kevindubois.demo.model.AnalysisInfo;
 import dev.kevindubois.demo.model.RolloutInfo;
-import dev.kevindubois.demo.model.VersionMetrics;
-import io.fabric8.kubernetes.api.model.EnvVar;
 import io.fabric8.kubernetes.api.model.GenericKubernetesResource;
-import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.client.KubernetesClient;
 import io.fabric8.kubernetes.client.dsl.base.ResourceDefinitionContext;
 import io.quarkus.logging.Log;
@@ -19,11 +16,6 @@ import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URL;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -88,6 +80,8 @@ public class RolloutStatusResource {
                     "Error",
                     null,
                     null,
+                    0,
+                    0,
                     "Error fetching rollout: " + e.getMessage(),
                     null,
                     null,
@@ -152,17 +146,36 @@ public class RolloutStatusResource {
         String podHash = podHashFrom(status);
 
         AnalysisInfo analysisInfo = getAnalysisInfo(status);
+        int stablePods = countPodsByRole("stable");
+        int canaryPods = countPodsByRole("canary");
 
         return new RolloutInfo(
                 rolloutName,
                 phase,
                 canaryWeight,
                 stableWeight,
+                stablePods,
+                canaryPods,
                 message,
                 analysisInfo,
                 currentStepIndex,
                 podHash
         );
+    }
+
+    private int countPodsByRole(String roleLabel) {
+        try {
+            return kubernetesClient.pods()
+                    .inNamespace(rolloutNamespace)
+                    .withLabel("app", rolloutName)
+                    .withLabel("role", roleLabel)
+                    .list()
+                    .getItems()
+                    .size();
+        } catch (Exception e) {
+            Log.debugf("Could not count %s pods: %s", roleLabel, e.getMessage());
+            return 0;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -420,224 +433,6 @@ public class RolloutStatusResource {
         } catch (Exception e) {
             Log.error("Could not extract error Log from analysis status", e);
             return null;
-        }
-    }
-
-    @GET
-    @Path("/scenarios")
-    @Produces(MediaType.APPLICATION_JSON)
-    public DeploymentScenarios getDeploymentScenarios() {
-        try {
-            String stableScenario = fetchScenarioFromPods("stable");
-            String canaryScenario = fetchScenarioFromPods("canary");
-            
-            return new DeploymentScenarios(stableScenario, canaryScenario);
-        } catch (Exception e) {
-            Log.error("Error fetching deployment scenarios", e);
-            return new DeploymentScenarios("unknown", "unknown");
-        }
-    }
-
-    private String fetchScenarioFromPods(String roleLabel) {
-        try {
-            List<Pod> pods = kubernetesClient.pods()
-                .inNamespace(rolloutNamespace)
-                .withLabel("app", rolloutName)
-                .withLabel("role", roleLabel)
-                .list()
-                .getItems();            
-            
-            if (pods.isEmpty()) {
-                Log.debug("No pods found with role: " + roleLabel);
-                return "none";
-            }
-            
-            // Get the first pod and extract SCENARIO_MODE env var
-            Pod pod = pods.get(0);
-            Log.debug("Found pod: " + pod.getMetadata().getName() + " with role: " + roleLabel);
-            
-            if (pod.getSpec() != null &&
-                pod.getSpec().getContainers() != null &&
-                !pod.getSpec().getContainers().isEmpty()) {
-                
-                List<EnvVar> envVars = pod.getSpec().getContainers().get(0).getEnv();
-                if (envVars != null) {
-                    for (EnvVar envVar : envVars) {
-                        if ("SCENARIO_MODE".equals(envVar.getName())) {
-                            String value = envVar.getValue() != null ? envVar.getValue() : "unknown";
-                            Log.debug("Found SCENARIO_MODE=" + value + " for role: " + roleLabel);
-                            return value;
-                        }
-                    }
-                }
-            }
-            
-            Log.debug("SCENARIO_MODE not found in pod env vars for role: " + roleLabel);
-            return "unknown";
-        } catch (Exception e) {
-            Log.error("Could not fetch scenario from pods with role " + roleLabel + ": " + e.getMessage(), e);
-            return "unknown";
-        }
-    }
-
-    public static class DeploymentScenarios {
-        public String stable;
-        public String canary;
-
-        public DeploymentScenarios(String stable, String canary) {
-            this.stable = stable;
-            this.canary = canary;
-        }
-    }
-
-    @GET
-    @Path("/metrics")
-    @Produces(MediaType.APPLICATION_JSON)
-    public VersionMetrics getVersionMetrics() {
-        Log.debug("=== getVersionMetrics called ===");
-        try {
-            Log.debug("Fetching stable metrics...");
-            PodMetrics stableMetrics = fetchMetricsFromPods("stable");
-            Log.debug("Stable metrics: successRate=" + stableMetrics.successRate + ", requests=" + stableMetrics.requestCount);
-            
-            Log.debug("Fetching canary metrics...");
-            PodMetrics canaryMetrics = fetchMetricsFromPods("canary");
-            Log.debug("Canary metrics: successRate=" + canaryMetrics.successRate + ", requests=" + canaryMetrics.requestCount);
-
-            long stablePodCount = stableMetrics.podCount;
-            long canaryPodCount = canaryMetrics.podCount;
-            try {
-                KubernetesRolloutClient.RolloutSummaryResponse summary =
-                        kubernetesRolloutClient.getSummary(rolloutNamespace, rolloutName);
-                if (summary != null && summary.available()) {
-                    stablePodCount = summary.stablePodCount();
-                    canaryPodCount = summary.canaryPodCount();
-                }
-            } catch (Exception e) {
-                Log.debug("Could not fetch pod counts from kubernetes-agent, using local fallback: " + e.getMessage());
-            }
-            
-            return new VersionMetrics(
-                stableMetrics.successRate,
-                canaryMetrics.successRate,
-                stableMetrics.requestCount,
-                canaryMetrics.requestCount,
-                stablePodCount,
-                canaryPodCount
-            );
-        } catch (Exception e) {
-            Log.error("Error fetching version metrics", e);
-            return VersionMetrics.unavailable();
-        }
-    }
-
-    private PodMetrics fetchMetricsFromPods(String roleLabel) {
-        Log.debug("fetchMetricsFromPods called for role: " + roleLabel);
-        try {
-            List<Pod> pods = kubernetesClient.pods()
-                .inNamespace(rolloutNamespace)
-                .withLabel("app", rolloutName)
-                .withLabel("role", roleLabel)
-                .list()
-                .getItems();
-            
-            Log.debug("Found " + pods.size() + " pods with role: " + roleLabel);
-            
-            if (pods.isEmpty()) {
-                Log.warn("No pods found with role: " + roleLabel);
-                // Return 100% success rate with 0 requests when no pods found
-                return new PodMetrics(100.0, 0, 0);
-            }
-            
-            double totalSuccessRate = 0.0;
-            long totalRequests = 0;
-            int successfulPods = 0;
-            
-            for (Pod pod : pods) {
-                try {
-                    String podIp = pod.getStatus().getPodIP();
-                    if (podIp == null) {
-                        Log.warn("Pod has no IP: " + pod.getMetadata().getName());
-                        continue;
-                    }
-                    
-                    String podUrl = "http://" + podIp + ":8080/api/status";
-                    Log.debug("Fetching metrics from pod " + pod.getMetadata().getName() + " at " + podUrl);
-                    URL url = URI.create(podUrl).toURL();
-                    HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(2000);
-                    conn.setReadTimeout(2000);
-                    
-                    int responseCode = conn.getResponseCode();
-                    Log.debug("Response code from pod " + pod.getMetadata().getName() + ": " + responseCode);
-                    if (responseCode == 200) {
-                        BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                        StringBuilder response = new StringBuilder();
-                        String line;
-                        while ((line = in.readLine()) != null) {
-                            response.append(line);
-                        }
-                        in.close();
-                        
-                        String jsonResponse = response.toString();
-                        Log.debug("Got response from pod: " + jsonResponse);
-                        
-                        int successRateIndex = jsonResponse.indexOf("\"successRate\":");
-                        if (successRateIndex != -1) {
-                            String afterSuccessRate = jsonResponse.substring(successRateIndex + 14);
-                            int commaIndex = afterSuccessRate.indexOf(",");
-                            int braceIndex = afterSuccessRate.indexOf("}");
-                            int endIndex = commaIndex != -1 ? Math.min(commaIndex, braceIndex) : braceIndex;
-                            String successRateStr = afterSuccessRate.substring(0, endIndex).trim();
-                            totalSuccessRate += Double.parseDouble(successRateStr);
-                        }
-                        
-                        int requestCountIndex = jsonResponse.indexOf("\"requestCount\":");
-                        if (requestCountIndex != -1) {
-                            String afterRequestCount = jsonResponse.substring(requestCountIndex + 15);
-                            int commaIndex = afterRequestCount.indexOf(",");
-                            int braceIndex = afterRequestCount.indexOf("}");
-                            int endIndex = commaIndex != -1 ? Math.min(commaIndex, braceIndex) : braceIndex;
-                            String requestCountStr = afterRequestCount.substring(0, endIndex).trim();
-                            totalRequests += Long.parseLong(requestCountStr);
-                        }
-                        
-                        successfulPods++;
-                    }
-                } catch (java.net.SocketTimeoutException e) {
-                    Log.debug("Pod not reachable (timeout): " + pod.getMetadata().getName());
-                } catch (Exception e) {
-                    Log.debug("Could not fetch metrics from pod " + pod.getMetadata().getName() + ": " + e.getMessage());
-                }
-            }
-            
-            // If no pods were reachable, return 100% success rate with 0 requests
-            // This prevents showing 0% when pods are just starting up
-            if (successfulPods == 0) {
-                Log.warn("No pods were reachable for role: " + roleLabel);
-                return new PodMetrics(100.0, 0, pods.size());
-            }
-            
-            double avgSuccessRate = totalSuccessRate / successfulPods;
-            Log.debug("Calculated metrics for " + roleLabel + ": successRate=" + avgSuccessRate + ", requests=" + totalRequests);
-            return new PodMetrics(avgSuccessRate, totalRequests, pods.size());
-            
-        } catch (Exception e) {
-            Log.error("Error fetching metrics from pods with role " + roleLabel + ": " + e.getMessage());
-            return new PodMetrics(100.0, 0, 0);
-        }
-    }
-    
-    private static class PodMetrics {
-        final double successRate;
-        final long requestCount;
-        final long podCount;
-        
-        PodMetrics(double successRate, long requestCount, long podCount) {
-            this.successRate = successRate;
-            this.requestCount = requestCount;
-            this.podCount = podCount;
         }
     }
 }
