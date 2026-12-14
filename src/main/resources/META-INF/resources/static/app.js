@@ -314,7 +314,8 @@
             liveState.decision.headline = msg.replace(/^\[[^\]]+\]\s*/, '');
             setLiveStatus('STAGE 3 · SYSTEM ONE GRADING', 'Ollaya decision model grading analysis evidence', 'busy', liveTick);
         } else if (ev.type === 'ANALYSIS_INSIGHT') {
-            liveState.decision.detail = det || msg;
+            const isNoIssues = /^root cause:\s*no issues\.?$/i.test(det.trim());
+            liveState.decision.detail = (!isNoIssues && det) ? det : (msg || 'All HTTP and Prometheus business SLOs within thresholds.');
         } else if (ev.type === 'QUALITY_CHECK') {
             liveState.activeNode = 'grader';
             const scoreMatch = msg.match(/(\d+)\/100/);
