@@ -25,6 +25,7 @@ jobs:
           - name: stable
             tag: v1.stable
             version: "1.0.0"
+            variant: baseline
             scenario_mode: success
             null_pointer: "false"
             memory_leak: "false"
@@ -33,6 +34,7 @@ jobs:
           - name: null-pointer-bug
             tag: v2.nullpointer
             version: "2.0.0"
+            variant: baseline
             scenario_mode: null-pointer
             null_pointer: "true"
             memory_leak: "false"
@@ -41,6 +43,7 @@ jobs:
           - name: memory-leak
             tag: v3.memoryleak
             version: "3.0.0"
+            variant: baseline
             scenario_mode: memory-leak
             null_pointer: "false"
             memory_leak: "true"
@@ -49,6 +52,7 @@ jobs:
           - name: latency-drift
             tag: v4.latency
             version: "4.0.0"
+            variant: baseline
             scenario_mode: latency-drift
             null_pointer: "false"
             memory_leak: "false"
@@ -57,11 +61,30 @@ jobs:
           - name: silent-signup
             tag: v5.silent-signup
             version: "5.0.0"
+            variant: baseline
             scenario_mode: silent-signup
             null_pointer: "false"
             memory_leak: "false"
             latency_drift: "false"
             silent_signup: "true"
+          - name: single-step
+            tag: v6.single-step
+            version: "6.0.0"
+            variant: single-step
+            scenario_mode: success
+            null_pointer: "false"
+            memory_leak: "false"
+            latency_drift: "false"
+            silent_signup: "false"
+          - name: neutral
+            tag: v6.neutral
+            version: "6.0.1"
+            variant: neutral
+            scenario_mode: success
+            null_pointer: "false"
+            memory_leak: "false"
+            latency_drift: "false"
+            silent_signup: "false"
     
     steps:
       - name: Checkout code
@@ -85,6 +108,7 @@ jobs:
           sed -i "s/enable.silent.signup.bug=.*/enable.silent.signup.bug=${{ matrix.scenario.silent_signup }}/" src/main/resources/application.properties
           sed -i "s/scenario.mode=.*/scenario.mode=${{ matrix.scenario.scenario_mode }}/" src/main/resources/application.properties
           sed -i "s/app.version=.*/app.version=${{ matrix.scenario.version }}/" src/main/resources/application.properties
+          sed -i "s/app.variant=.*/app.variant=${{ matrix.scenario.variant }}/" src/main/resources/application.properties
           sed -i "s/load.generator.enabled=.*/load.generator.enabled=true/" src/main/resources/application.properties
           echo "Updated application.properties:"
           cat src/main/resources/application.properties | grep "enable\."
