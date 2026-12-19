@@ -15,6 +15,9 @@
             <span class="df-pill" id="versionPill">v{version}</span>
             <span class="df-pill badge-ok" id="modePill">LIVE</span>
             <span class="df-pill" id="rolloutPhasePill">Connecting...</span>
+            <button class="df-review-alert" id="reviewAlertBtn" type="button" style="display:none">
+                &#9888; Human Review Required
+            </button>
         </div>
         <div class="df-controls">
             <button class="df-btn" id="simulateBtn" type="button">Simulate Loop</button>
@@ -29,6 +32,29 @@
         <div class="stage-narrative" id="stageNarrative"></div>
     </div>
 
+    <!-- Always-visible live stage banner so the audience immediately knows what is happening -->
+    <section class="df-nowbar" id="nowBar">
+        <div class="df-now-left">
+            <span class="df-now-dot" id="nowDot"></span>
+            <div class="df-now-copy">
+                <div class="df-now-kicker" id="nowStageLabel">CURRENT STAGE</div>
+                <div class="df-now-headline" id="nowHeadline">Watching production rollout &amp; Prometheus signup funnel</div>
+            </div>
+            <span class="df-now-timer" id="nowTimer"></span>
+        </div>
+        <div class="df-stepper" id="phaseStepper">
+            <div class="df-step" data-phase="steady"><span>1</span>Steady</div>
+            <div class="df-step-sep"></div>
+            <div class="df-step" data-phase="canary"><span>2</span>Canary</div>
+            <div class="df-step-sep"></div>
+            <div class="df-step" data-phase="analyze"><span>3</span>AI + SysOne</div>
+            <div class="df-step-sep"></div>
+            <div class="df-step" data-phase="repair"><span>4</span>Sandbox Fix</div>
+            <div class="df-step-sep"></div>
+            <div class="df-step" data-phase="ci"><span>5</span>CI Verify</div>
+        </div>
+    </section>
+
     <main class="df-grid">
         <section class="df-canvas-wrap" id="graphStage">
             <canvas id="graphParticles"></canvas>
@@ -42,12 +68,7 @@
                 <div id="popBody"></div>
             </div>
 
-            <div class="df-statusbar" id="statusBar">
-                <span class="df-status-dot" id="statusDot"></span>
-                <span class="df-status-text" id="statusText">Watching production rollout &amp; Prometheus signup funnel</span>
-                <span class="df-status-timer" id="statusTimer"></span>
-                <span class="df-status-hint">Click any node for details</span>
-            </div>
+            <div class="df-canvas-hint">Click any node for live metrics</div>
         </section>
 
         <aside class="df-sidebar">
@@ -85,27 +106,38 @@
                 </div>
             </div>
 
-            <div class="df-card df-gate-card" id="gateCard">
-                <div>
-                    <h3>
-                        <span>Human Pause Gate</span>
-                        <span class="df-pill badge-ok" id="gatePill">AUTO</span>
-                    </h3>
-                    <div class="df-detail df-gate-status" id="gateStatus">
-                        Rollout runs autonomously unless confidence falls below threshold.
-                    </div>
-                    <div class="df-gate-btns">
-                        <button class="df-gate-btn promote" id="promoteBtn" type="button">&#10004; Promote</button>
-                        <button class="df-gate-btn abort" id="abortBtn" type="button">&#10006; Abort</button>
-                    </div>
+            <div class="df-card df-links-card">
+                <h3>
+                    <span>Factory Links</span>
+                    <span class="df-pill badge-ok" id="gatePill">AUTONOMOUS</span>
+                </h3>
+                <div class="df-detail df-gate-note" id="gateNote">
+                    No human action needed. A review prompt pops up automatically if confidence falls below threshold.
                 </div>
-                <div>
-                    <h3 class="df-links-head"><span>Factory Links</span></h3>
-                    <div class="df-links" id="factoryLinks"></div>
-                </div>
+                <div class="df-links" id="factoryLinks"></div>
             </div>
         </aside>
     </main>
+</div>
+
+<!-- Human Pause Gate Modal — ONLY shown when human action is actually required -->
+<div class="df-modal-backdrop" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseModalTitle" style="display:none">
+    <div class="df-modal">
+        <div class="df-modal-badge">&#9208; HUMAN REVIEW REQUIRED</div>
+        <h2 class="df-modal-title" id="pauseModalTitle">Rollout held at uncertainty gate</h2>
+        <p class="df-modal-reason" id="pauseModalReason">
+            Effective confidence fell below the pause threshold. Review the canary evidence and choose how to proceed.
+        </p>
+        <div class="df-modal-metrics" id="pauseModalMetrics"></div>
+        <div class="df-modal-actions">
+            <button class="df-gate-btn promote" id="promoteBtn" type="button">&#10004; Promote Canary</button>
+            <button class="df-gate-btn abort" id="abortBtn" type="button">&#10006; Abort to Stable</button>
+        </div>
+        <div class="df-modal-footer">
+            <span class="df-modal-feedback" id="gateStatus"></span>
+            <button class="df-modal-dismiss" id="dismissModalBtn" type="button">Inspect graph first</button>
+        </div>
+    </div>
 </div>
 </body>
 </html>
