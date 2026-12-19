@@ -43,7 +43,7 @@
         {
             id: 'canary-10',
             label: '2. 10% Canary',
-            narrative: 'v5.silent-signup enters at 10%. System One sees thin sample (P=0.03) -> gather_more_evidence.',
+            narrative: 'v5.silent-signup enters at 10%. Decision model sees thin sample (P=0.03) -> gather_more_evidence.',
             state: {
                 version: 'v5.0.0', rolloutPhase: 'Progressing', canaryWeight: 10, stableWeight: 90,
                 stablePods: 10, canaryPods: 1, httpOkStable: 99.0, httpOkCanary: 99.4,
@@ -152,7 +152,7 @@
                 sandbox: { active: false, step: 0, attempt: 0, budget: 3, file: '', tests: '', prUrl: null, prLabel: null },
                 ci: { active: false, status: 'idle', holdouts: '' },
                 pausedGate: true,
-                pauseReason: 'Analysis confidence 62/100, System One quality check 39/100 -> effective 41/100 below threshold 50/100.'
+                pauseReason: 'Analysis confidence 62/100, decision-model quality check 39/100 -> effective 41/100 below threshold 50/100.'
             }
         }
     ];
@@ -168,7 +168,7 @@
         canary:     { x: 312, y: 472, w: 176, h: 80, title: 'Canary Fleet',      sub: '0 pods',            colorKey: '--canary', fleet: true },
         collectors: { x: 535, y: 392, w: 148, h: 74, title: '4x Collectors',     sub: 'Logs/K8s/Thanos',   colorKey: '--purple' },
         llm:        { x: 720, y: 320, w: 138, h: 64, title: 'Analysis LLM',      sub: 'glm-5-3',           colorKey: '--purple' },
-        grader:     { x: 720, y: 462, w: 138, h: 64, title: 'System One',        sub: 'Ollaya 2B CPU',     colorKey: '--canary' },
+        grader:     { x: 720, y: 462, w: 138, h: 64, title: 'Decision Model',    sub: 'Ollaya 2B CPU',     colorKey: '--canary' },
         router:     { x: 892, y: 392, w: 124, h: 74, title: 'Policy Gate',       sub: 'Java Router',       colorKey: '--ok' }
     };
 
@@ -312,7 +312,7 @@
             liveState.activeNode = 'grader';
             liveState.stagePhase = 'analyze';
             liveState.decision.headline = msg.replace(/^\[[^\]]+\]\s*/, '');
-            setLiveStatus('STAGE 3 · SYSTEM ONE GRADING', 'Ollaya decision model grading analysis evidence', 'busy', liveTick);
+            setLiveStatus('STAGE 3: DECISION MODEL GRADING', 'Ollaya decision model grading analysis evidence', 'busy', liveTick);
         } else if (ev.type === 'ANALYSIS_INSIGHT') {
             const isNoIssues = /^root cause:\s*no issues\.?$/i.test(det.trim());
             liveState.decision.detail = (!isNoIssues && det) ? det : (msg || 'All HTTP and Prometheus business SLOs within thresholds.');
@@ -322,7 +322,7 @@
             if (scoreMatch) liveState.grader.supported = Number(scoreMatch[1]) / 100;
         } else if (ev.type === 'MODEL_ESCALATION') {
             liveState.activeNode = 'llm';
-            setLiveStatus('STAGE 3 · SECOND OPINION', 'Escalated to second-opinion model after System One dispute', 'busy', liveTick);
+            setLiveStatus('STAGE 3: SECOND OPINION', 'Escalated to second-opinion model after decision-model dispute', 'busy', liveTick);
         } else if (ev.type === 'PAUSE_GATE') {
             liveState.pausedGate = true;
             liveState.pauseReason = det || msg;
@@ -727,7 +727,7 @@
             </defs>
             <text x="18" y="26" fill="${soft}" font-family="Chakra Petch" font-size="11.5" font-weight="600" letter-spacing="2">1. SPEC &rarr; CODING SANDBOX &rarr; CI PREVIEW (ARGO / TEKTON) &rarr; GITOPS</text>
             <line x1="16" y1="194" x2="984" y2="194" stroke="${line}" stroke-dasharray="4 6" opacity="0.5"/>
-            <text x="18" y="268" fill="${soft}" font-family="Chakra Petch" font-size="11.5" font-weight="600" letter-spacing="2">2. PROGRESSIVE DELIVERY &amp; SYSTEM ONE ANALYSIS</text>
+            <text x="18" y="268" fill="${soft}" font-family="Chakra Petch" font-size="11.5" font-weight="600" letter-spacing="2">2. PROGRESSIVE DELIVERY &amp; DECISION MODEL ANALYSIS</text>
         `;
 
         EDGES.forEach(e => {
@@ -848,7 +848,7 @@
             document.getElementById('pauseModalMetrics').innerHTML = `
                 <div class="df-modal-metric"><span>Canary Weight</span><strong>${state.canaryWeight}%</strong></div>
                 <div class="df-modal-metric"><span>Canary Conv</span><strong>${formatPct(state.convCanary)}</strong></div>
-                <div class="df-modal-metric"><span>System One</span><strong>${state.grader.supported != null ? Math.round(state.grader.supported * 100) + '%' : '—'}</strong></div>
+                <div class="df-modal-metric"><span>Decision Model</span><strong>${state.grader.supported != null ? Math.round(state.grader.supported * 100) + '%' : '—'}</strong></div>
             `;
             pauseModal.style.display = 'flex';
         } else {

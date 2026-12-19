@@ -13,67 +13,35 @@ A demonstration application showcasing AI-powered progressive delivery with Argo
 
 ## Architecture
 
-The demo application is part of a larger system that brings AI-powered analysis to Kubernetes deployments:
+The application serves the trial signup storefront at `/` and the live Dark Factory Control Room at `/dashboard`, instrumented with Micrometer HTTP and signup funnel counters scraped every 5 seconds into Prometheus/Thanos.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                      Kubernetes Cluster                          │
-│                                                                  │
-│  ┌──────────────────┐                                           │
-│  │   Demo App       │  Quarkus application with:                │
-│  │                  │  - Health endpoints (/q/health)           │
-│  │  Stable + canary │  - Metrics endpoint (/q/metrics)          │
-│  │  pods (10 total) │  - Dashboard UI (/)                       │
-│  └────────┬─────────┘  - Built-in load generator (300 req/sec)  │
-│           │            - Pre-built scenario images:              │
-│           │              • v1.stable (99% success)               │
-│           │              • v2.nullpointer (20% NPE failures)     │
-│           │              • v3.memoryleak (gradual degradation)   │
-│           │              • v4.latency (slow-burn latency drift)  │
-│           │                                                      │
-│           │ Managed by                                           │
-│           ▼                                                      │
-│  ┌──────────────────┐         ┌────────────────────┐           │
-│  │  Argo Rollouts   │────────▶│  OpenShift Route   │           │
-│  │                  │         │                    │           │
-│  │  - Canary steps  │         │  10% → 60% → 100%  │           │
-│  │  - Analysis runs │         │                    │           │
-│  └────────┬─────────┘         └────────────────────┘           │
-│           │                                                      │
-│           │ Triggers analysis                                    │
-│           ▼                                                      │
-│  ┌──────────────────┐                                           │
-│  │   AI Plugin      │  Metric provider that:                    │
-│  │                  │  - Sends pod selectors to the agent       │
-│  │  (Go binary)     │  - Returns promote or rollback            │
-│  └────────┬─────────┘                                           │
-│           │                                                      │
-│           │ HTTP POST /analyze                                   │
-│           ▼                                                      │
-│  ┌──────────────────┐                                           │
-│  │ Kubernetes Agent │  Autonomous AI agent that:                │
-│  │                  │  - Fetches logs and metrics itself        │
-│  │  (Quarkus +      │  - Uses an OpenAI-compatible LLM         │
-│  │   LangChain4j)   │  - Promotes or rolls back                 │
-│  └────────┬─────────┘  - Delegates fixes to remediation agent  │
-│           │                                                      │
-│           │ A2A (rollback with repoUrl)                          │
-│           ▼                                                      │
-│  ┌──────────────────┐                                           │
-│  │ Remediation      │  Sandboxed coding agent that:             │
-│  │ Agent (A2A)      │  - Verifies the fix with tests            │
-│  └────────┬─────────┘  - Opens a PR or an issue                  │
-│           │                                                      │
-└───────────┼──────────────────────────────────────────────────────┘
-            │
-            │ Creates PRs or issues on failure
-            ▼
-   ┌────────────────────┐
-   │      GitHub        │  Automated remediation:
-   │                    │  - Root cause analysis
-   │   Pull Requests    │  - Verified code fixes (code bugs)
-   │   & Issues         │  - Investigation steps (operational issues)
-   └────────────────────┘
+```mermaid
+%%{init: {'look':'handDrawn','theme':'neutral','themeVariables': {'lineColor':'#4A4035','fontFamily':'ui-sans-serif, system-ui'}}}%%
+flowchart LR
+    APP["dark-factory-dashboard<br/>Storefront / + Control Room /dashboard<br/>/q/health + /q/metrics + funnel load"]
+    GW["Gateway API HTTPRoute<br/>10% -> 60% -> 100%"]
+    RO["Argo Rollouts<br/>Rollout + Experiment"]
+    PM["5s PodMonitor<br/>Thanos / Prometheus"]
+    PL["rollouts-plugin-metric-ai<br/>POST /analyze"]
+    KA["kubernetes-agent<br/>Parallel gather + LLM<br/>+ Ollaya decision model"]
+    RA["sandbox-coding-agent<br/>A2A -> Sandbox pod<br/>offline ./mvnw test"]
+    GH[("GitHub<br/>PR or triage issue")]
+
+    GW --> APP
+    RO --> GW
+    APP --> PM
+    RO --> PL --> KA
+    PM --> KA
+    KA -.->|async rollback<br/>with repoUrl| RA --> GH
+
+    style APP fill:#EFF6FF,stroke:#2563EB,stroke-width:2px
+    style GW fill:#E0F2FE,stroke:#0284C7
+    style RO fill:#E4D4F4,stroke:#6B5A8F
+    style PM fill:#E0F2FE,stroke:#0284C7
+    style PL fill:#F8D8E8,stroke:#9B5A7A
+    style KA fill:#FFE4CC,stroke:#B87333,stroke-width:2px
+    style RA fill:#DBEAFE,stroke:#2563EB
+    style GH fill:#D8F0D8,stroke:#3D7A3D
 ```
 
 ## Key Features
@@ -92,23 +60,25 @@ When issues are detected, the Kubernetes Agent delegates to the remediation agen
 
 ### Pre-Built Scenario Images
 
-The application provides four pre-built container images with different behaviors for demonstration purposes:
+The application provides pre-built container images with different behaviors for progressive delivery, silent business regression, and A/B experimentation demos:
 
-- **v1.stable** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v1.stable`): Healthy application with 99% success rate
-- **v2.nullpointer** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v2.nullpointer`): NullPointerException bug on 20% of user lookups
-- **v3.memoryleak** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v3.memoryleak`): Memory leak causing gradual performance degradation
-- **v4.latency** (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v4.latency`): Progressive latency drift with no errors in logs - a metrics-only regression
+- `v1.stable` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v1.stable`): healthy baseline with ~42% trial signup conversion
+- `v2.nullpointer` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v2.nullpointer`): `NullPointerException` on 20% of user lookups
+- `v3.memoryleak` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v3.memoryleak`): memory leak causing gradual latency and heap degradation
+- `v4.latency` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v4.latency`): progressive latency drift with clean logs (metrics-only regression)
+- `v5.silent-signup` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v5.silent-signup`): HTTP 200 and clean logs while overly strict email validation drops real-world signup conversion to ~13%, breaching the 30% SLO in `dark-factory-spec.yaml`
+- `v6.single-step` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v6.single-step`): streamlined 1-click instant trial activation experiment variant (~54% conversion, +12pp over baseline)
+- `v6.neutral` (`ghcr.io/cloud-native-dark-factory/dark-factory-dashboard:v6.neutral`): neutral experiment variant (~41% conversion) used to verify clean experiment discard when a candidate fails to meet `minLift`
 
-**Note**: Bug scenarios are baked into the images at build time via GitHub Actions. Switch scenarios by changing the image tag in your rollout. See [SCENARIOS.md](SCENARIOS.md) for detailed information.
+Bug scenarios and variants are compiled into each image at build time via `.github/workflows/build-scenario-images.yml`. Switch scenarios by changing the active image line in `dark-factory-gitops/workloads/quarkus-rollouts-demo/base/rollout.yaml`. See [SCENARIOS.md](SCENARIOS.md) for details.
 
 ## Technology Stack
 
-- **Quarkus**: Supersonic Subatomic Java Framework
-- **Quarkus Web Bundler**: Zero-config bundling for web assets
-- **Qute Templates**: Type-safe templating for the dashboard
-- **SmallRye Health**: Health check endpoints
-- **Micrometer**: Metrics collection and exposure
-- **Argo Rollouts**: Progressive delivery controller
+- Quarkus 4.x and Java 25
+- Server-rendered Qute templates and lightweight static browser JS (no Node or React bundler)
+- `quarkus-container-image-jib` for daemonless unprivileged container builds (`ubi10/openjdk-25-runtime:1.24`)
+- SmallRye Health (`/q/health`) and Micrometer Prometheus metrics (`/q/metrics`)
+- Argo Rollouts with Kubernetes Gateway API (`HTTPRoute`)
 
 ## CI/CD
 

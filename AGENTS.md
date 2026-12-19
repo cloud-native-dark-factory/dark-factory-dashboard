@@ -21,7 +21,7 @@ The flags are compiled into each image. They are not runtime configuration.
 ## Routes
 
 - `/` — Server-rendered Qute signup storefront (`StorefrontResource`, multi-step `/api/signup/start` and `/api/signup/complete` funnel instrumented with `signup_attempts_total`, `signup_completed_total`, and `signup_step_duration_seconds`).
-- `/dashboard` — Animated Dark Factory Loop control room UI (`DashboardResource`) showing the clockwise Spec -> Coding Sandbox -> CI Preview -> GitOps -> Gateway API -> Stable/Canary -> Collectors -> Analysis LLM -> System One -> Policy Gate loop, live HTTP/conversion pills, System One probability rings, 4-step sandbox repair progress, Human Pause Gate buttons, and an opt-in Simulation Loop mode.
+- `/dashboard` — Animated Dark Factory Loop control room UI (`DashboardResource`) showing the clockwise Spec -> Coding Sandbox -> CI Preview -> GitOps -> Gateway API -> Stable/Canary -> Collectors -> Analysis LLM -> Decision Model -> Policy Gate loop, live HTTP/conversion pills, decision-model probability rings, 4-step sandbox repair progress, Human Pause Gate buttons, and an opt-in Simulation Loop mode.
 
 ## Stack
 
@@ -53,7 +53,7 @@ Each pod generates 300 requests per second against itself: 80% to `/api/status`,
 
 ## Dashboard
 
-The dashboard calls the agent for rollout control (`POST /api/rollout/promote` and `/abort`) through `KUBERNETES_AGENT_URL` and streams activity events via `/api/agent/events/stream` to drive the animated dark-factory loop, System One probability rings, 4-step sandbox progress, and pause-gate controls. Pod counts come directly from `/api/rollout/status` via the local Kubernetes client. Keep the UI aligned with the agent response contract rather than duplicating logic here.
+The dashboard calls the agent for rollout control (`POST /api/rollout/promote` and `/abort`) through `KUBERNETES_AGENT_URL` and streams activity events via `/api/agent/events/stream` to drive the animated dark-factory loop, decision-model probability rings, 4-step sandbox progress, and pause-gate controls. Pod counts come directly from `/api/rollout/status` via the local Kubernetes client. Keep the UI aligned with the agent response contract rather than duplicating logic here.
 
 ## Testing
 
