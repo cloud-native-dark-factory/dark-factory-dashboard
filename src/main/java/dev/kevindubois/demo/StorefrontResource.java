@@ -43,6 +43,7 @@ public class StorefrontResource {
         return storefront
                 .data("version", appVersion)
                 .data("variant", appVariant)
+                .data("singleStep", "single-step".equalsIgnoreCase(appVariant))
                 .data("scenario", scenarioMode)
                 .data("stats", signupService.stats());
     }

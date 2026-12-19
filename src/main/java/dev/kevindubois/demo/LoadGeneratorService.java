@@ -36,6 +36,8 @@ public class LoadGeneratorService {
 
     private static final Logger LOG = Logger.getLogger(LoadGeneratorService.class);
     private static final double BASELINE_FUNNEL_COMPLETION_PROB = 0.42;
+    private static final double SINGLE_STEP_FUNNEL_COMPLETION_PROB = 0.54;
+    private static final double NEUTRAL_FUNNEL_COMPLETION_PROB = 0.41;
     private static final double SIMPLE_EMAIL_SHARE = 0.30;
     private static final String[] SIMPLE_NAMES = {"alice", "bob", "sam", "mia", "leo", "zoe"};
     private static final String[] PLANS = {"developer-trial", "team-sandbox", "enterprise-preview"};
@@ -60,6 +62,12 @@ public class LoadGeneratorService {
 
     @ConfigProperty(name = "load.generator.target-url", defaultValue = "")
     Optional<String> targetUrl;
+
+    @ConfigProperty(name = "app.variant", defaultValue = "baseline")
+    String appVariant;
+
+    @ConfigProperty(name = "load.generator.funnel.completion-rate")
+    Optional<Double> funnelCompletionOverride;
 
     private final ExecutorService executorService = Executors.newFixedThreadPool(8);
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -106,12 +114,25 @@ public class LoadGeneratorService {
         }
     }
 
+    private double effectiveCompletionProb() {
+        if (funnelCompletionOverride != null && funnelCompletionOverride.isPresent()) {
+            return Math.max(0.0, Math.min(1.0, funnelCompletionOverride.get()));
+        }
+        if ("single-step".equalsIgnoreCase(appVariant)) {
+            return SINGLE_STEP_FUNNEL_COMPLETION_PROB;
+        }
+        if ("neutral".equalsIgnoreCase(appVariant)) {
+            return NEUTRAL_FUNNEL_COMPLETION_PROB;
+        }
+        return BASELINE_FUNNEL_COMPLETION_PROB;
+    }
+
     private void runSignupJourney(String httpTarget) {
         try {
             ThreadLocalRandom rng = ThreadLocalRandom.current();
             String email = generateRealisticEmail(rng);
             String plan = PLANS[rng.nextInt(PLANS.length)];
-            boolean completesFunnel = rng.nextDouble() < BASELINE_FUNNEL_COMPLETION_PROB;
+            boolean completesFunnel = rng.nextDouble() < effectiveCompletionProb();
 
             if (httpTarget.isEmpty()) {
                 SignupService.SignupSession session = signupService.startSignup(email, plan);

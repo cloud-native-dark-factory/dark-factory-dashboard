@@ -26,10 +26,14 @@
                 and automated Prometheus SLO verification.
             </p>
 
-            <div class="sf-funnel-card">
+            <div class="sf-funnel-card" data-variant="{variant}">
                 <div class="sf-steps-bar">
+                    {#if singleStep}
+                    <span class="sf-step active" id="step1Tag">1. Instant Activation</span>
+                    {#else}
                     <span class="sf-step active" id="step1Tag">1. Choose Plan</span>
                     <span class="sf-step" id="step2Tag">2. Confirm Pass</span>
+                    {/if}
                 </div>
 
                 <form id="signupStep1" class="sf-form">
@@ -43,13 +47,15 @@
                         <option value="enterprise-preview">Enterprise Preview — OpenShift AI ready</option>
                     </select>
 
-                    <button type="submit" class="sf-btn-primary" id="startBtn">Start Free Trial</button>
+                    <button type="submit" class="sf-btn-primary" id="startBtn">{#if singleStep}Activate Free Trial Instantly{#else}Start Free Trial{/if}</button>
                 </form>
 
+                {#if !singleStep}
                 <div id="signupStep2" class="sf-step2" style="display:none">
                     <p class="sf-session-info" id="sessionInfo"></p>
                     <button type="button" class="sf-btn-primary" id="completeBtn">Confirm &amp; Activate Pass</button>
                 </div>
+                {/if}
 
                 <div id="signupResult" class="sf-result" style="display:none"></div>
             </div>
@@ -73,6 +79,7 @@
 
     <script>
         let currentSession = null;
+        const isSingleStep = {singleStep};
 
         async function refreshStats() {
             try {
@@ -89,47 +96,10 @@
             }
         }
 
-        document.getElementById('signupStep1').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('emailInput').value;
-            const plan = document.getElementById('planSelect').value;
-            const resp = await fetch('/api/signup/start', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, plan })
-            });
-            currentSession = await resp.json();
+        function showSignupResult(data) {
+            const step2 = document.getElementById('signupStep2');
+            if (step2) step2.style.display = 'none';
             document.getElementById('signupStep1').style.display = 'none';
-            document.getElementById('signupStep2').style.display = 'block';
-            document.getElementById('step1Tag').classList.remove('active');
-            document.getElementById('step2Tag').classList.add('active');
-            document.getElementById('sessionInfo').textContent =
-                'Trial session ready for ' + currentSession.email + ' (' + currentSession.plan + ')';
-            refreshStats();
-        });
-
-        function resetSignupForm() {
-            currentSession = null;
-            document.getElementById('signupResult').style.display = 'none';
-            document.getElementById('signupStep2').style.display = 'none';
-            document.getElementById('signupStep1').style.display = 'flex';
-            document.getElementById('step2Tag').classList.remove('active');
-            document.getElementById('step1Tag').classList.add('active');
-        }
-
-        document.getElementById('completeBtn').addEventListener('click', async () => {
-            if (!currentSession) return;
-            const resp = await fetch('/api/signup/complete', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    sessionId: currentSession.sessionId,
-                    email: currentSession.email,
-                    plan: currentSession.plan
-                })
-            });
-            const data = await resp.json();
-            document.getElementById('signupStep2').style.display = 'none';
             const res = document.getElementById('signupResult');
             res.style.display = 'flex';
             res.className = 'sf-result sf-result-success';
@@ -144,7 +114,69 @@
             res.appendChild(msg);
             res.appendChild(retryBtn);
             refreshStats();
+        }
+
+        function resetSignupForm() {
+            currentSession = null;
+            document.getElementById('signupResult').style.display = 'none';
+            const step2 = document.getElementById('signupStep2');
+            if (step2) step2.style.display = 'none';
+            document.getElementById('signupStep1').style.display = 'flex';
+            const step2Tag = document.getElementById('step2Tag');
+            if (step2Tag) step2Tag.classList.remove('active');
+            document.getElementById('step1Tag').classList.add('active');
+        }
+
+        document.getElementById('signupStep1').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('emailInput').value;
+            const plan = document.getElementById('planSelect').value;
+            const resp = await fetch('/api/signup/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, plan })
+            });
+            currentSession = await resp.json();
+            if (isSingleStep) {
+                const compResp = await fetch('/api/signup/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: currentSession.sessionId,
+                        email: currentSession.email,
+                        plan: currentSession.plan
+                    })
+                });
+                const data = await compResp.json();
+                showSignupResult(data);
+                return;
+            }
+            document.getElementById('signupStep1').style.display = 'none';
+            document.getElementById('signupStep2').style.display = 'block';
+            document.getElementById('step1Tag').classList.remove('active');
+            document.getElementById('step2Tag').classList.add('active');
+            document.getElementById('sessionInfo').textContent =
+                'Trial session ready for ' + currentSession.email + ' (' + currentSession.plan + ')';
+            refreshStats();
         });
+
+        const completeBtn = document.getElementById('completeBtn');
+        if (completeBtn) {
+            completeBtn.addEventListener('click', async () => {
+                if (!currentSession) return;
+                const resp = await fetch('/api/signup/complete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: currentSession.sessionId,
+                        email: currentSession.email,
+                        plan: currentSession.plan
+                    })
+                });
+                const data = await resp.json();
+                showSignupResult(data);
+            });
+        }
 
         setInterval(refreshStats, 3000);
     </script>
