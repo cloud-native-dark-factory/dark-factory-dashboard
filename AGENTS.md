@@ -13,8 +13,8 @@ The app is the canary deployment target for `rollouts-plugin-metric-ai` and `kub
 - `v3.memoryleak` — 1MB allocated per request, latency climbs with heap
 - `v4.latency` — latency drift after a 20-second grace period, clean logs
 - `v5.silent-signup` — HTTP 200, clean logs, passing `/q/health`, while overly strict email validation drops signup conversion to ~12% in Prometheus (`signup_completed_total`, breaching the 30% SLO)
-- `v6.single-step` — Phase 5 winning experiment variant (`app.variant=single-step`): streamlined 1-step instant trial activation (~54% conversion, +12pp over baseline)
-- `v6.neutral` — Phase 5 neutral experiment variant (`app.variant=neutral`, ~41% conversion) for testing clean discard when a candidate fails to beat `minLift`
+- `v6.single-step` — winning experiment variant (`app.variant=single-step`): streamlined 1-step instant trial activation (~54% conversion, +12pp over baseline)
+- `v6.neutral` — neutral experiment variant (`app.variant=neutral`, ~41% conversion) for testing clean discard when a candidate fails to beat `minLift`
 
 The flags are compiled into each image. They are not runtime configuration.
 
